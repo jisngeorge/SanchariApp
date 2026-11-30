@@ -1,5 +1,9 @@
 <menu xmlns:android="http://schemas.android.com/apk/res/android">
     <item
+        android:id="@+id/action_bus_stand"
+        android:icon="@drawable/ic_bus_stand"
+        android:title="@string/bus_stand_title" />
+    <item
         android:id="@+id/action_seat_management"
         android:icon="@drawable/ic_seat_management"
         android:title="@string/seat_management_title" />

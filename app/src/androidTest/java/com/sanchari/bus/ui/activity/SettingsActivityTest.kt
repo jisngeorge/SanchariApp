@@ -7,6 +7,7 @@ import androidx.test.espresso.Espresso.onView
 import androidx.test.espresso.Espresso.pressBack
 import androidx.test.espresso.action.ViewActions.click
 import androidx.test.espresso.action.ViewActions.longClick
+import androidx.test.espresso.action.ViewActions.scrollTo
 import androidx.test.espresso.assertion.ViewAssertions.matches
 import androidx.test.espresso.matcher.RootMatchers.isDialog
 import androidx.test.espresso.matcher.ViewMatchers.isDisplayed
@@ -47,7 +48,7 @@ class SettingsActivityTest {
             onView(withText(R.string.apk_download)).inRoot(isDialog()).check(matches(isDisplayed()))
             onView(withText(android.R.string.cancel)).inRoot(isDialog()).perform(click())
 
-            onView(withId(R.id.versionCode)).perform(longClick())
+            onView(withId(R.id.versionCode)).perform(scrollTo(), longClick())
             val deadline = SystemClock.uptimeMillis() + 5_000
             var debug: DebugActivity? = null
             while (debug == null && SystemClock.uptimeMillis() < deadline) {

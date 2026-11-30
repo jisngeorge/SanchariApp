@@ -320,15 +320,12 @@ object SearchManager {
 
         fun collectLegs() {
             val currentService = service ?: return
-            val ordered = if (incoming) visits.asReversed() else visits
-            val seen = HashSet<String>()
-            var end = 0
-            // A sliding unique-place window finds every leg boundary in linear time.
-            for (start in ordered.indices) {
-                while (end < ordered.size && seen.add(ordered[end].place)) end++
-                val matched = ordered[start]
-                if (matched.place == place && end > start + 1) {
-                    val terminal = ordered[end - 1]
+            val endpoints = WildcardLegEndpoints.find(visits.map { it.place }, incoming)
+            val indices = if (incoming) visits.indices.reversed() else visits.indices
+            for (index in indices) {
+                val matched = visits[index]
+                if (matched.place == place && endpoints[index] != index) {
+                    val terminal = visits[endpoints[index]]
                     val from = if (incoming) terminal else matched
                     val to = if (incoming) matched else terminal
                     matches.add(
@@ -344,7 +341,6 @@ object SearchManager {
                         )
                     )
                 }
-                seen.remove(matched.place)
             }
         }
 

@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <color name="bus_stand_clock">#B71C1C</color>
     <color name="home_background">#F3F6FB</color>
     <color name="home_outline">#DFE6EF</color>
     <color name="brand_primary">#1565C0</color>

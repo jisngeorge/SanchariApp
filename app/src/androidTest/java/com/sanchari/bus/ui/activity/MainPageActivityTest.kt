@@ -420,7 +420,8 @@ class MainPageActivityTest {
                 await(scenario) { !it.homeDrawer.isDrawerVisible(it.homeNavigation) }
                 scenario.onActivity { mainBinding(it).homeMenuButton.performClick() }
                 await(scenario) { it.homeDrawer.isDrawerOpen(it.homeNavigation) }
-                for (label in listOf(R.string.seat_management_title, R.string.home_menu_check_db_updates, R.string.home_menu_settings,
+                for (label in listOf(R.string.bus_stand_title, R.string.seat_management_title,
+                    R.string.home_menu_check_db_updates, R.string.home_menu_settings,
                     R.string.home_menu_share, R.string.home_menu_message_admin)) {
                     onView(withText(label)).check(matches(isDisplayed()))
                 }

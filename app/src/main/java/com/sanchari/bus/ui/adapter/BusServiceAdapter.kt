@@ -15,8 +15,8 @@ import com.sanchari.bus.data.model.BusService
 import com.sanchari.bus.data.model.RouteSearchStatistics
 import com.sanchari.bus.R
 import com.sanchari.bus.databinding.ItemBusServiceBinding
-import com.sanchari.bus.data.manager.RouteResultsManager
 import com.sanchari.bus.ui.helper.TimetableTimeFormatter
+import com.sanchari.bus.ui.helper.BusTypePresentation
 
 class BusServiceAdapter(
     private val showEndpoints: Boolean = false,
@@ -135,49 +135,9 @@ class BusServiceAdapter(
 
             bindWarning(result)
 
-            // Set the icon based on the service type
-            when (RouteResultsManager.busTypeKey(service.type)) {
-                "ORDINARY" -> {
-                    binding.serviceIcon.setImageResource(R.drawable.ic_bus_ordinary)
-                    binding.serviceType.text = context.getString(R.string.label_bus_ordinary)
-                }
-                "CITY SERVICE" -> {
-                    binding.serviceIcon.setImageResource(R.drawable.ic_bus_city_service)
-                    binding.serviceType.text = context.getString(R.string.label_bus_city_service)
-                }
-                "LIMITED STOP" -> {
-                    binding.serviceIcon.setImageResource(R.drawable.ic_bus_limited_stop)
-                    binding.serviceType.text = context.getString(R.string.label_bus_ls)
-                }
-                "FAST PASSENGER" -> {
-                    binding.serviceIcon.setImageResource(R.drawable.ic_bus_fast)
-                    binding.serviceType.text = context.getString(R.string.label_bus_fast)
-                }
-                "SUPERFAST" -> {
-                    binding.serviceIcon.setImageResource(R.drawable.ic_bus_superfast)
-                    binding.serviceType.text = context.getString(R.string.label_bus_superfast)
-                }
-                "EXPRESS" -> {
-                    binding.serviceIcon.setImageResource(R.drawable.ic_bus_express)
-                    binding.serviceType.text = context.getString(R.string.label_bus_express)
-                }
-                "SUPER DELUXE" -> {
-                    binding.serviceIcon.setImageResource(R.drawable.ic_bus_deluxe)
-                    binding.serviceType.text = context.getString(R.string.label_bus_deluxe)
-                }
-                "MINNAL" -> {
-                    binding.serviceIcon.setImageResource(R.drawable.ic_bus_minnal)
-                    binding.serviceType.text = context.getString(R.string.label_bus_minnal)
-                }
-                "TOWN TO TOWN" -> {
-                    binding.serviceIcon.setImageResource(R.drawable.ic_bus_town_to_town)
-                    binding.serviceType.text = context.getString(R.string.label_bus_town_to_town)
-                }
-                else -> {
-                    binding.serviceIcon.setImageResource(R.drawable.ic_bus_placeholder)
-                    binding.serviceType.text = context.getString(R.string.label_bus_unspecified)
-                }
-            }
+            val appearance = BusTypePresentation.forType(service.type)
+            binding.serviceIcon.setImageResource(appearance.icon)
+            binding.serviceType.text = context.getString(appearance.label)
 
             // Set the click listener for the whole item
             binding.root.setOnClickListener {

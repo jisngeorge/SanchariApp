@@ -66,6 +66,13 @@
             android:theme="@style/Theme.SanchariApp.NoActionBar" />
 
         <activity
+            android:name=".ui.activity.BusStandActivity"
+            android:exported="false"
+            android:label="@string/bus_stand_title"
+            android:parentActivityName=".ui.activity.MainActivity"
+            android:theme="@style/Theme.SanchariApp.NoActionBar" />
+
+        <activity
             android:name=".ui.activity.SeatManagementActivity"
             android:exported="false"
             android:label="@string/seat_management_title"

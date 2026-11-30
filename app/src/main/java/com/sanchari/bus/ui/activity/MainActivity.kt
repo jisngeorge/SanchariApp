@@ -164,6 +164,7 @@ class MainActivity : AppCompatActivity() {
         navigation.setNavigationItemSelectedListener { item ->
             drawer.closeDrawer(navigation, false)
             when (item.itemId) {
+                R.id.action_bus_stand -> startActivity(Intent(this, BusStandActivity::class.java))
                 R.id.action_seat_management -> startActivity(Intent(this, SeatManagementActivity::class.java))
                 R.id.action_check_db_updates -> checkDatabaseUpdates()
                 R.id.action_home_settings -> startActivity(Intent(this, SettingsActivity::class.java))

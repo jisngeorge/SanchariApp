@@ -1,4 +1,5 @@
 <resources>
+    <color name="bus_stand_clock">#FF8A80</color>
     <color name="home_background">#101820</color>
     <color name="home_outline">#324050</color>
     <color name="brand_primary">#90CAF9</color>

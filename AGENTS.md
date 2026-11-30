@@ -59,6 +59,45 @@ All paths below are relative to the repository root. Kotlin source lives under
 
 ## Local data and ownership
 
+Bus stand mode is an offline scheduled-arrival/departure board, opened from the
+home drawer (`BusStandActivity`). It is not live tracking and never establishes
+that a bus is physically present or has left. `BusStandPreferences` remembers one
+exact installed stop ID/name, departure look-ahead (5 minutes), arrival look-ahead
+(5 minutes), and clock seconds (on). Both windows accept 1–1,439 whole minutes
+in the Settings page's Bus stand mode section. The red digital clock uses device
+local time. Only this foreground page keeps the screen awake.
+
+`BusStandManager` loads installed-stop choices and a snapshot under
+`DatabaseManager.withSnapshotLock` on IO. Choices retain physical IDs, including
+duplicate names and stops without valid coordinates. A removed/renamed saved stop
+requires explicit reselection; it is never replaced by another same-name stop.
+One bound route query loads ordered rows for running services visiting that exact
+ID; non-running services are excluded in this feature. `BusStandSchedule`
+collapses consecutive identical stop IDs into visits, using first arrival and
+last departure times and keeping later returns distinct. Origins have departures
+only, termini arrivals only, and an intermediate single row supplies both.
+Invalid/missing event times are excluded with a visible count.
+Direction labels use the same `WildcardLegEndpoints` linear-time unique-place
+window as wildcard search, not the next stop or the route's final terminus.
+Consecutive same-name halts count as one place for this calculation, each stand
+visit resets its history, and the first non-consecutive repeated place ends that
+leg. Both arrival and departure cards show Towards with the farthest allowed
+onward destination; a terminating arrival shows the selected stand itself.
+The reverse scan determines arrival eligibility, not its displayed direction.
+Exact stop IDs still select the stand's events and times.
+Cards reuse the search results' bus-type icons through `BusTypePresentation`.
+The page has no schedule/live-status notice; it remains schedule-only.
+
+The board shows Departing now (the full current minute), departures in 1..N
+minutes, and arrivals in 0..M minutes. Schedules repeat daily, including midnight
+wrap with Tomorrow labels, because the timetable has no operating-day calendar.
+Clock ticks do not query SQLite; board rows update on minute changes, data reload
+and return from Settings. Device time/timezone changes refresh the display,
+resume reloads the snapshot, and active minute refresh detects published
+timetable-version changes. Tickers/loads cancel on pause. Event identities
+retain service/stand/route-row IDs and event kind for later expansion, but no
+manual arrived/left state, background service, audio or remote data is added.
+
 Seat Management is an offline single-device conductor proof of concept, opened
 from the home drawer. Its JSON file format and user workflow are documented in
 `docs\seat-management.md`; it is not connected to a live booking system and has
@@ -169,7 +208,8 @@ history icon and still opens both drafts and submission history.
 The full-width blue home header has a centered white app title and a white
 menu button. The menu opens a modal drawer with a blue (`brand_header`) body and
 a white header showing the Sanchari icon and title. Every item has a white icon:
-Check DB updates, Settings, Share, and Message admin. Back closes the drawer first.
+Bus stand mode, Seat Management, Check DB updates, Settings, Share, and Message
+admin. Back closes the drawer first.
 Settings is a dedicated `SettingsActivity` page: a persisted sliding switch for
 database automation, Check for app update, and version information (app version,
 version code, timetable/community content versions). Long-pressing the version
