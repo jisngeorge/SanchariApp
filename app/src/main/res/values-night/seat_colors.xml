@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="seat_free">#1E4620</color>
+    <color name="seat_free_outline">#81C784</color>
+    <color name="seat_partly_free">#4A3A00</color>
+    <color name="seat_partly_free_outline">#FFD54F</color>
+    <color name="seat_booked">#0D3466</color>
+    <color name="seat_booked_outline">#90CAF9</color>
+    <color name="seat_occupied">#2E3B45</color>
+    <color name="seat_occupied_outline">#90A4AE</color>
+    <color name="seat_attention">#5C1A1A</color>
+    <color name="seat_attention_outline">#FF8A80</color>
+    <color name="seat_ended">#1C252E</color>
+    <color name="seat_ended_outline">#37474F</color>
+    <color name="seat_text">#ECEFF1</color>
+</resources>

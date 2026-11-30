@@ -66,6 +66,86 @@
             android:theme="@style/Theme.SanchariApp.NoActionBar" />
 
         <activity
+            android:name=".ui.activity.SeatManagementActivity"
+            android:exported="false"
+            android:label="@string/seat_management_title"
+            android:parentActivityName=".ui.activity.MainActivity"
+            android:theme="@style/Theme.SanchariApp.NoActionBar" />
+
+        <activity
+            android:name=".ui.activity.SeatManualEntryActivity"
+            android:exported="false"
+            android:label="@string/seat_manual_title"
+            android:parentActivityName=".ui.activity.SeatManagementActivity"
+            android:theme="@style/Theme.SanchariApp.NoActionBar"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name=".ui.activity.SeatImportActivity"
+            android:exported="false"
+            android:label="@string/seat_import_title"
+            android:parentActivityName=".ui.activity.SeatManagementActivity"
+            android:theme="@style/Theme.SanchariApp.NoActionBar" />
+
+        <activity
+            android:name=".ui.activity.SeatServicePickerActivity"
+            android:exported="false"
+            android:label="@string/seat_service_picker_title"
+            android:parentActivityName=".ui.activity.SeatImportActivity"
+            android:theme="@style/Theme.SanchariApp.NoActionBar" />
+
+        <activity
+            android:name=".ui.activity.SeatPlansActivity"
+            android:exported="false"
+            android:label="@string/seat_plans_title"
+            android:parentActivityName=".ui.activity.SeatManagementActivity"
+            android:theme="@style/Theme.SanchariApp.NoActionBar" />
+
+        <activity
+            android:name=".ui.activity.SeatPlanEditorActivity"
+            android:exported="false"
+            android:label="@string/seat_plan_editor_title"
+            android:parentActivityName=".ui.activity.SeatPlansActivity"
+            android:theme="@style/Theme.SanchariApp.NoActionBar"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name=".ui.activity.SeatLocalServicesActivity"
+            android:exported="false"
+            android:label="@string/seat_local_services_title"
+            android:parentActivityName=".ui.activity.SeatManagementActivity"
+            android:theme="@style/Theme.SanchariApp.NoActionBar" />
+
+        <activity
+            android:name=".ui.activity.SeatLocalServiceActivity"
+            android:exported="false"
+            android:label="@string/seat_local_service_title"
+            android:parentActivityName=".ui.activity.SeatLocalServicesActivity"
+            android:theme="@style/Theme.SanchariApp.NoActionBar"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name=".ui.activity.SeatJourneyActivity"
+            android:exported="false"
+            android:label="@string/seat_management_title"
+            android:parentActivityName=".ui.activity.SeatManagementActivity"
+            android:theme="@style/Theme.SanchariApp.NoActionBar" />
+
+        <activity
+            android:name=".ui.activity.SeatDetailsActivity"
+            android:exported="false"
+            android:label="@string/seat_management_title"
+            android:parentActivityName=".ui.activity.SeatJourneyActivity"
+            android:theme="@style/Theme.SanchariApp.NoActionBar" />
+
+        <activity
+            android:name=".ui.activity.SeatBookingActivity"
+            android:exported="false"
+            android:label="@string/seat_add_booking"
+            android:parentActivityName=".ui.activity.SeatJourneyActivity"
+            android:theme="@style/Theme.SanchariApp.NoActionBar" />
+
+        <activity
             android:name=".ui.activity.SettingsActivity"
             android:exported="false"
             android:label="@string/home_menu_settings"

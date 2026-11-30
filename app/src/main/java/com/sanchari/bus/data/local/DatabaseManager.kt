@@ -27,6 +27,9 @@ object DatabaseManager {
     private const val APP_CONFIG_FILE = "app_config.json"
     private val replacementMutex = Mutex()
 
+    internal suspend fun <T> withSnapshotLock(block: () -> T): T =
+        replacementMutex.withLock { block() }
+
     /**
      * Initializes databases and configuration.
      */

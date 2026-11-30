@@ -1,5 +1,9 @@
 <menu xmlns:android="http://schemas.android.com/apk/res/android">
     <item
+        android:id="@+id/action_seat_management"
+        android:icon="@drawable/ic_seat_management"
+        android:title="@string/seat_management_title" />
+    <item
         android:id="@+id/action_check_db_updates"
         android:icon="@drawable/ic_database"
         android:title="@string/home_menu_check_db_updates" />

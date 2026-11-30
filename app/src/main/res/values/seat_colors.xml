@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Seat grid fills and outlines; text labels always accompany the colour. -->
+    <color name="seat_free">#C8E6C9</color>
+    <color name="seat_free_outline">#2E7D32</color>
+    <color name="seat_partly_free">#FFECB3</color>
+    <color name="seat_partly_free_outline">#946900</color>
+    <color name="seat_booked">#BBDEFB</color>
+    <color name="seat_booked_outline">#1565C0</color>
+    <color name="seat_occupied">#CFD8DC</color>
+    <color name="seat_occupied_outline">#546E7A</color>
+    <color name="seat_attention">#FFCDD2</color>
+    <color name="seat_attention_outline">#D32F2F</color>
+    <color name="seat_ended">#ECEFF1</color>
+    <color name="seat_ended_outline">#B0BEC5</color>
+    <color name="seat_text">#1A2530</color>
+</resources>

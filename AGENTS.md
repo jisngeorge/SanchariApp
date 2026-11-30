@@ -59,6 +59,51 @@ All paths below are relative to the repository root. Kotlin source lives under
 
 ## Local data and ownership
 
+Seat Management is an offline single-device conductor proof of concept, opened
+from the home drawer. Its JSON file format and user workflow are documented in
+`docs\seat-management.md`; it is not connected to a live booking system and has
+not yet been validated with a conductor. `SeatJourney`/`SeatAvailability` hold
+segment and occupancy rules; `SeatImport` validates files, while
+`SeatJourneyImporter`/`SeatJourneyStore` handle snapshot import and persistence.
+Booking files (JSON object/array or CSV) are operator-neutral and loosely coupled:
+only passengers, seat numbers and optional stop **names** (missing = whole trip),
+plus optional hints (`totalSeats`, date, service name, etc.); no Sanchari IDs.
+The import page asks for the total seats when absent, picks a seat plan, then
+links either a timetable service (`SeatServicePickerActivity`, ranked by fit)
+or a saved local service, and maps file stop names to that route (user-correctable).
+Seat plans (`SeatPlans`; built-in 49-seat 2+3 with a front-left single and 40-seat
+2+2) are aisle-preserving grids edited in `SeatPlanEditorActivity` and saved in a
+named library. Local services (`SeatLocalServices`) are stored only for Seat
+Management, export/import as `sanchari-seat-local-service` JSON without passenger
+data, and never touch the timetable, search or contributions. Journeys copy their
+plan and route (local ones as `LOCAL-<id>`, timetable version 0), so later library
+edits do not affect them. UI is page-based (`Seat*Activity`: list, import, service
+picker, plans, plan editor, local services, local-service editor, journey dashboard
+with colour-coded seat-box grid, seat details, booking) sharing `SeatBaseActivity`.
+`SeatManualEntryActivity` offers file-free entry of total seats and passenger seat,
+boarding and alighting names (all required), then stages the same validated format
+for route/plan setup. Optional passenger name/phone fields are included in staging
+only when nonblank, survive recreation/returning from setup, and are never copied
+into the next passenger row. They can also be edited later from seat details.
+Manual and local-service input fields use at least 56dp height and 16dp padding,
+matching the timetable stop editor and growing with larger text. The local-service
+editor remains separate from the contribution/draft-based Add Bus flow.
+Manual stop fields have
+separate searchable timetable-stop adapters and still accept new names. An optional
+early timetable-service link narrows suggestions to its route and carries its ID
+into setup; unlinking preserves entries. Stop/route reads run on IO, report failures
+with Retry and preserve the linked ID across recreation. The home page has no purpose
+description. Journey Complete/Reopen and Delete actions are bottom text buttons,
+not toolbar icons; existing confirmations and unresolved-occupancy checks still apply.
+`SeatJourneys.db` (schema version 4: journeys, seat plans, local services) is a separate app-private local database, not a downloaded
+snapshot. It can contain passenger names and phone numbers; exclude it from
+backups and device transfer, and never log or upload its contents. Import and
+storage APIs must run off the main thread. The importer freezes route visits and
+checks the timetable version and route again under the snapshot-replacement lock
+before creating a journey. Pending past-due bookings and overdue occupied seats
+block reuse until explicitly resolved. Seat projections are estimates and never
+automatically release physical occupancy.
+
 `DatabaseConstants.kt` is the central reference for filenames, table names, column
 names, and local user schema version. There are three distinct databases:
 

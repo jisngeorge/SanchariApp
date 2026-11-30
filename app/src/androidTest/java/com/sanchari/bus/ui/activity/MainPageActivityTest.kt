@@ -420,7 +420,7 @@ class MainPageActivityTest {
                 await(scenario) { !it.homeDrawer.isDrawerVisible(it.homeNavigation) }
                 scenario.onActivity { mainBinding(it).homeMenuButton.performClick() }
                 await(scenario) { it.homeDrawer.isDrawerOpen(it.homeNavigation) }
-                for (label in listOf(R.string.home_menu_check_db_updates, R.string.home_menu_settings,
+                for (label in listOf(R.string.seat_management_title, R.string.home_menu_check_db_updates, R.string.home_menu_settings,
                     R.string.home_menu_share, R.string.home_menu_message_admin)) {
                     onView(withText(label)).check(matches(isDisplayed()))
                 }
@@ -437,6 +437,11 @@ class MainPageActivityTest {
                 androidx.test.espresso.Espresso.pressBack()
                 await(scenario) { it.homeUpdateButton.visibility == View.VISIBLE }
                 assertFalse(LocalVersionManager.autoDatabaseUpdatesEnabled(context))
+                scenario.onActivity { mainBinding(it).homeMenuButton.performClick() }
+                await(scenario) { it.homeDrawer.isDrawerOpen(it.homeNavigation) }
+                onView(withText(R.string.seat_management_title)).perform(click())
+                onView(withId(R.id.importJourney)).check(matches(isDisplayed()))
+                androidx.test.espresso.Espresso.pressBack()
                 scenario.onActivity { activity ->
                     val binding = mainBinding(activity)
                     assertEquals(View.VISIBLE, binding.homeUpdateButton.visibility)

@@ -201,6 +201,7 @@ class MainPageLayoutTest {
             val navigation = ActivityMainBinding.inflate(LayoutInflater.from(context)).homeNavigation
             val menu = navigation.menu
             val expected = linkedMapOf(
+                R.id.action_seat_management to "Seat Management",
                 R.id.action_check_db_updates to "Check DB updates",
                 R.id.action_home_settings to "Settings",
                 R.id.action_share_app to "Share",
