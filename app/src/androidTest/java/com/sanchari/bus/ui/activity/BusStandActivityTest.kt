@@ -26,6 +26,7 @@ import androidx.test.espresso.matcher.ViewMatchers.isAssignableFrom
 import androidx.test.espresso.matcher.ViewMatchers.isDisplayed
 import androidx.test.espresso.matcher.ViewMatchers.withId
 import androidx.test.espresso.matcher.ViewMatchers.withText
+import androidx.test.espresso.matcher.ViewMatchers.withContentDescription
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.google.android.material.switchmaterial.SwitchMaterial
@@ -241,36 +242,71 @@ class BusStandActivityTest {
     }
 
     @Test
-    fun settingsValidatePersistWindowsAndKeepUnsavedInputAcrossRecreation() {
+    fun settingsUseBoundedButtonsAndSaveWindowsOnLeavingWithoutSaveButton() {
         val preferences = BusStandPreferences(context)
         assertEquals(5, preferences.departureWindow)
         assertEquals(5, preferences.arrivalWindow)
         assertTrue(preferences.showSeconds)
         ActivityScenario.launch(SettingsActivity::class.java).use { scenario ->
-            onView(withId(R.id.busStandDepartureWindow)).perform(scrollTo(), replaceText("0"))
-            onView(withId(R.id.busStandArrivalWindow)).perform(scrollTo(), replaceText("1440"), closeSoftKeyboard())
-            onView(withId(R.id.saveBusStandWindows)).perform(scrollTo(), click())
+            onView(withContentDescription(R.string.bus_stand_increase_departure)).perform(scrollTo(), click())
+            onView(withId(R.id.busStandDepartureWindow)).check(matches(withText("6")))
+            onView(withContentDescription(R.string.bus_stand_decrease_departure)).perform(scrollTo(), click())
+            onView(withId(R.id.busStandDepartureWindow)).check(matches(withText("5")))
             scenario.onActivity {
-                assertNotNull(it.findViewById<TextInputLayout>(R.id.busStandDepartureLayout).error)
-                assertNotNull(it.findViewById<TextInputLayout>(R.id.busStandArrivalLayout).error)
+                fun change(layoutId: Int, iconId: Int, count: Int): View {
+                    val icon = it.findViewById<TextInputLayout>(layoutId).findViewById<View>(iconId)
+                    repeat(count) { icon.performClick() }
+                    return icon
+                }
+                val down = com.google.android.material.R.id.text_input_start_icon
+                val up = com.google.android.material.R.id.text_input_end_icon
+                assertFalse(change(R.id.busStandDepartureLayout, down, 8).isEnabled)
+                assertFalse(change(R.id.busStandArrivalLayout, up, 70).isEnabled)
+                for (id in listOf(R.id.busStandDepartureWindow, R.id.busStandArrivalWindow)) {
+                    val field = it.findViewById<TextInputEditText>(id)
+                    assertNull(field.keyListener)
+                    assertFalse(field.isFocusable)
+                }
+                assertEquals("1", it.findViewById<TextInputEditText>(R.id.busStandDepartureWindow).text.toString())
+                assertEquals("60", it.findViewById<TextInputEditText>(R.id.busStandArrivalWindow).text.toString())
             }
+            // Changes are staged until the page leaves the foreground.
             assertEquals(5, preferences.departureWindow)
             assertEquals(5, preferences.arrivalWindow)
             scenario.recreate()
-            scenario.onActivity {
-                assertEquals("0", it.findViewById<TextInputEditText>(R.id.busStandDepartureWindow).text.toString())
-                assertEquals("1440", it.findViewById<TextInputEditText>(R.id.busStandArrivalWindow).text.toString())
-            }
-            onView(withId(R.id.busStandDepartureWindow)).perform(scrollTo(), replaceText("1"))
-            onView(withId(R.id.busStandArrivalWindow)).perform(scrollTo(), replaceText("1439"), closeSoftKeyboard())
-            onView(withId(R.id.saveBusStandWindows)).perform(scrollTo(), click())
-            onView(withId(R.id.busStandSeconds)).perform(scrollTo(), click())
             assertEquals(1, preferences.departureWindow)
-            assertEquals(1439, preferences.arrivalWindow)
+            assertEquals(60, preferences.arrivalWindow)
+            scenario.onActivity {
+                assertEquals("1", it.findViewById<TextInputEditText>(R.id.busStandDepartureWindow).text.toString())
+                assertEquals("60", it.findViewById<TextInputEditText>(R.id.busStandArrivalWindow).text.toString())
+                it.findViewById<TextInputLayout>(R.id.busStandDepartureLayout)
+                    .findViewById<View>(com.google.android.material.R.id.text_input_end_icon).performClick()
+                it.findViewById<TextInputLayout>(R.id.busStandArrivalLayout)
+                    .findViewById<View>(com.google.android.material.R.id.text_input_start_icon).performClick()
+            }
+            onView(withId(R.id.busStandSeconds)).perform(scrollTo(), click())
             assertFalse(preferences.showSeconds)
-            scenario.recreate()
-            scenario.onActivity { assertFalse(it.findViewById<SwitchMaterial>(R.id.busStandSeconds).isChecked) }
+            scenario.moveToState(Lifecycle.State.CREATED)
+            assertEquals(2, preferences.departureWindow)
+            assertEquals(59, preferences.arrivalWindow)
+            scenario.moveToState(Lifecycle.State.RESUMED)
+            scenario.onActivity {
+                assertFalse(it.findViewById<SwitchMaterial>(R.id.busStandSeconds).isChecked)
+            }
         }
+    }
+
+    @Test
+    fun legacyWindowsOverSixtyAreCappedAndPersistedWithoutChangingValidValues() {
+        val saved = context.getSharedPreferences("BusStandPrefs", Context.MODE_PRIVATE)
+        saved.edit().putInt("departure_window", 1439).putInt("arrival_window", 61).commit()
+        val preferences = BusStandPreferences(context)
+        assertEquals(60, preferences.departureWindow)
+        assertEquals(60, preferences.arrivalWindow)
+        assertEquals(60, saved.getInt("departure_window", 0))
+        assertEquals(60, saved.getInt("arrival_window", 0))
+        preferences.arrivalWindow = 30
+        assertEquals(30, BusStandPreferences(context).arrivalWindow)
     }
 
     @Test

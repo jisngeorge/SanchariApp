@@ -7,7 +7,7 @@ import com.sanchari.bus.data.model.RouteSearchStatistics
 
 object BusStandSchedule {
     const val MIN_WINDOW = 1
-    const val MAX_WINDOW = 1439
+    const val MAX_WINDOW = 60
 
     data class Row(val id: Int, val stopId: Int, val name: String, val time: String?)
     data class Events(val items: List<BusStandEvent>, val excludedTimes: Int)

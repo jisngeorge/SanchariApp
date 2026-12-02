@@ -20,6 +20,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
 import androidx.test.espresso.Espresso.onData
 import androidx.test.espresso.Espresso.onView
+import androidx.test.espresso.Espresso.pressBack
 import androidx.test.espresso.UiController
 import androidx.test.espresso.ViewAction
 import androidx.test.espresso.action.ViewActions.click
@@ -31,6 +32,7 @@ import androidx.test.espresso.matcher.RootMatchers.isDialog
 import androidx.test.espresso.matcher.ViewMatchers.isDisplayed
 import androidx.test.espresso.matcher.ViewMatchers.withId
 import androidx.test.espresso.matcher.ViewMatchers.withText
+import androidx.test.espresso.matcher.ViewMatchers.withContentDescription
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.sanchari.bus.R
@@ -58,6 +60,44 @@ import java.util.concurrent.atomic.AtomicInteger
 
 @RunWith(AndroidJUnit4::class)
 class MainPageActivityTest {
+    @Test
+    fun featureRootsShareDrawerAndBackReturnsHomeInsteadOfPreviousFeature() = isolatedHome {
+        fun select(label: Int) {
+            onView(withContentDescription(R.string.home_open_navigation)).perform(click())
+            onView(org.hamcrest.Matchers.allOf(withText(label),
+                androidx.test.espresso.matcher.ViewMatchers.isDescendantOfA(withId(R.id.homeNavigation))))
+                .perform(click())
+        }
+        fun assertPage(id: Int) {
+            onView(withId(id)).check(matches(isDisplayed()))
+        }
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            select(R.string.bus_stand_title)
+            assertPage(R.id.clock)
+            onView(withContentDescription(R.string.home_open_navigation)).perform(click())
+            pressBack()
+            assertPage(R.id.clock)
+            select(R.string.home_menu_settings)
+            assertPage(R.id.autoDatabaseUpdates)
+            select(R.string.seat_management_title)
+            assertPage(R.id.importJourney)
+            onView(withId(R.id.openPlans)).perform(click())
+            pressBack()
+            assertPage(R.id.importJourney)
+            pressBack()
+            assertPage(R.id.searchButton)
+            scenario.onActivity { assertFalse(it.isFinishing) }
+
+            select(R.string.bus_stand_title)
+            select(R.string.home_menu_settings)
+            select(R.string.home_menu_bus_search)
+            assertPage(R.id.searchButton)
+            select(R.string.bus_stand_title)
+            pressBack()
+            assertPage(R.id.searchButton)
+        }
+    }
+
     @Test
     fun statusBarRemainsReadableInBothThemesAcrossRecreationAndDrawerChanges() = isolatedHome {
         val instrumentation = InstrumentationRegistry.getInstrumentation()

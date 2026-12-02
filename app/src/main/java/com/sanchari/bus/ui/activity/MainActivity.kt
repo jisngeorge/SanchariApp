@@ -5,13 +5,10 @@ import android.os.Bundle
 import android.util.Log
 import android.view.View
 import android.widget.Toast
-import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.TooltipCompat
-import androidx.core.view.GravityCompat
 import androidx.core.view.doOnLayout
 import androidx.core.view.isVisible
-import androidx.drawerlayout.widget.DrawerLayout
 import android.widget.LinearLayout
 import android.view.ViewGroup
 import androidx.lifecycle.lifecycleScope
@@ -27,11 +24,9 @@ import com.sanchari.bus.ui.adapter.RecentSearchAdapter
 import com.sanchari.bus.data.manager.SearchManager
 import com.sanchari.bus.ui.helper.UploadManager
 import com.sanchari.bus.data.manager.UserDataManager
-import com.sanchari.bus.ui.helper.MainSubmissionHandler
-import com.sanchari.bus.data.model.AppConfig
+import com.sanchari.bus.ui.helper.AppNavigation
 import com.sanchari.bus.R
 import com.sanchari.bus.ui.helper.SavedContributionsDialog
-import kotlinx.serialization.json.Json
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -47,7 +42,6 @@ class MainActivity : AppCompatActivity() {
     private lateinit var uploadManager: UploadManager
     private lateinit var busSearchHandler: BusSearchHandler
     private lateinit var stopLocationHandler: StopLocationHandler
-    private lateinit var mainSubmissionHandler: MainSubmissionHandler
 
     private var dataInitialized = false
 
@@ -67,7 +61,6 @@ class MainActivity : AppCompatActivity() {
         busSearchHandler = BusSearchHandler(this, binding, addSearchMetadata = { intent, from, to ->
             stopLocationHandler.addSearchMetadata(intent, from, to)
         })
-        mainSubmissionHandler = MainSubmissionHandler(this)
 
         // --- Setup UI ---
         busSearchHandler.setup() // Sets up search bars and buttons
@@ -135,45 +128,11 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun setupHomeNavigation() {
-        val drawer = binding.homeDrawer
-        val navigation = binding.homeNavigation
-        drawer.setDrawerTitle(GravityCompat.START, getString(R.string.home_menu_title))
-        val closeOnBack = object : OnBackPressedCallback(false) {
-            override fun handleOnBackPressed() {
-                drawer.closeDrawer(navigation)
-            }
-        }
-        onBackPressedDispatcher.addCallback(this, closeOnBack)
-        drawer.addDrawerListener(object : DrawerLayout.SimpleDrawerListener() {
-            override fun onDrawerSlide(drawerView: View, slideOffset: Float) {
-                closeOnBack.isEnabled = slideOffset > 0f
-            }
-
-            override fun onDrawerOpened(drawerView: View) {
-                closeOnBack.isEnabled = true
-            }
-
-            override fun onDrawerClosed(drawerView: View) {
-                closeOnBack.isEnabled = false
-            }
-        })
-        drawer.doOnLayout { closeOnBack.isEnabled = drawer.isDrawerVisible(navigation) }
-        binding.homeMenuButton.setOnClickListener { drawer.openDrawer(navigation) }
+        val navigation = AppNavigation(this, binding.homeDrawer, binding.homeNavigation,
+            ::checkDatabaseUpdates, ::checkForUpdatesManually)
+        binding.homeMenuButton.setOnClickListener { navigation.open() }
         TooltipCompat.setTooltipText(binding.homeMenuButton, binding.homeMenuButton.contentDescription)
         TooltipCompat.setTooltipText(binding.homeUpdateButton, binding.homeUpdateButton.contentDescription)
-        navigation.setNavigationItemSelectedListener { item ->
-            drawer.closeDrawer(navigation, false)
-            when (item.itemId) {
-                R.id.action_bus_stand -> startActivity(Intent(this, BusStandActivity::class.java))
-                R.id.action_seat_management -> startActivity(Intent(this, SeatManagementActivity::class.java))
-                R.id.action_check_db_updates -> checkDatabaseUpdates()
-                R.id.action_home_settings -> startActivity(Intent(this, SettingsActivity::class.java))
-                R.id.action_share_app -> shareApp()
-                R.id.action_message_admin -> mainSubmissionHandler.showMessageAdminDialog()
-                else -> return@setNavigationItemSelectedListener false
-            }
-            true
-        }
     }
 
     private fun checkDatabaseUpdates() {
@@ -192,35 +151,6 @@ class MainActivity : AppCompatActivity() {
             onUpdateAvailable = { updateAvailabilityUI() },
             onUpdateComplete = ::onUpdatesCompleted
         )
-    }
-
-    private fun shareApp() {
-        val appUrl = LocalVersionManager.getLatestAppUrl(this)
-        if (!appUrl.isNullOrBlank()) {
-            shareAppUrl(appUrl)
-        } else {
-            lifecycleScope.launch(Dispatchers.IO) {
-                val assetUrl = getAppUrlFromAssets()
-                withContext(Dispatchers.Main) {
-                    if (!assetUrl.isNullOrBlank()) {
-                        shareAppUrl(assetUrl)
-                        LocalVersionManager.saveLatestAppUrl(this@MainActivity, assetUrl)
-                    } else {
-                        Toast.makeText(this@MainActivity, "Update link not available yet. Please check for updates first.", Toast.LENGTH_LONG).show()
-                        checkForUpdatesManually()
-                    }
-                }
-            }
-        }
-    }
-
-    private fun shareAppUrl(url: String) {
-        val shareIntent = Intent(Intent.ACTION_SEND).apply {
-            type = "text/plain"
-            putExtra(Intent.EXTRA_SUBJECT, "Check out Sanchari Bus App")
-            putExtra(Intent.EXTRA_TEXT, "Download the Sanchari Bus App here: $url")
-        }
-        startActivity(Intent.createChooser(shareIntent, "Share App via"))
     }
 
     private fun onUpdatesCompleted() {
@@ -291,19 +221,6 @@ class MainActivity : AppCompatActivity() {
             } catch (e: Exception) {
                 Log.e(TAG, "Error refreshing recent searches", e)
             }
-        }
-    }
-
-    private val appConfigJson = Json { ignoreUnknownKeys = true }
-
-    private fun getAppUrlFromAssets(): String? {
-        return try {
-            val jsonString = assets.open("app_config.json").bufferedReader().use { it.readText() }
-            val config = appConfigJson.decodeFromString<AppConfig>(jsonString)
-            config.latestAppUrl
-        } catch (e: Exception) {
-            Log.e(TAG, "Failed to read app_config.json from MainActivity", e)
-            null
         }
     }
 

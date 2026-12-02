@@ -61,7 +61,6 @@ class ThemePaletteTest {
 
                 for ((layout, buttonId) in listOf(
                     R.layout.activity_main to R.id.searchButton,
-                    R.layout.activity_bus_details to R.id.buttonSuggestEdit,
                     R.layout.activity_introduction to R.id.buttonGetStarted,
                     R.layout.activity_suggest_edit to R.id.buttonApplyChanges,
                     R.layout.activity_confirm to R.id.buttonApplySuggestion
@@ -99,6 +98,10 @@ class ThemePaletteTest {
                         val title = view.findViewById<TextView>(R.id.tvToolbarTitle)
                         assertEquals(header, backgroundColor(title.background))
                         assertEquals(Color.WHITE, title.currentTextColor)
+                    } else {
+                        val edit = view.findViewById<MaterialButton>(R.id.buttonSuggestEdit)
+                        assertNotEquals(green, edit.backgroundTintList?.defaultColor)
+                        assertEquals(green, edit.iconTint?.defaultColor)
                     }
                 }
                 context.obtainStyledAttributes(intArrayOf(

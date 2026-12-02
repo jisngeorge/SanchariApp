@@ -139,8 +139,10 @@ class BusStandScheduleTest {
         val a = departure(601, "Alpha", "2")
         val b = departure(601, "Alpha", "1")
         val c = departure(601, "Beta", "0")
-        val board = BusStandSchedule.board(listOf(c, a, b, departure(599)), 600, 1439, 1)
+        val board = BusStandSchedule.board(listOf(c, a, b, departure(599), departure(660), departure(661)),
+            600, 60, 1)
         assertEquals(listOf("1", "2", "0", "Example"), board.departingSoon.map { it.event.service.serviceId })
+        assertEquals(listOf(1, 1, 1, 60), board.departingSoon.map { it.minutesAway })
         assertEquals(4, board.departingSoon.map { it.event.identity }.toSet().size)
         assertEquals(1, BusStandSchedule.board(listOf(a), 600, 1, 1).departingSoon.size)
     }
@@ -151,7 +153,7 @@ class BusStandScheduleTest {
     }
 
     @Test(expected = IllegalArgumentException::class)
-    fun rejectsWholeDayWindow() {
-        BusStandSchedule.board(emptyList(), 0, 5, 1440)
+    fun rejectsWindowOverSixtyMinutes() {
+        BusStandSchedule.board(emptyList(), 0, 5, 61)
     }
 }

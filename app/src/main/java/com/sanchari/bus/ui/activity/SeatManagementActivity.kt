@@ -14,6 +14,7 @@ import com.sanchari.bus.data.model.SeatAssignmentKind
 import com.sanchari.bus.data.model.SeatAssignmentStatus
 import com.sanchari.bus.databinding.ActivitySeatManagementBinding
 import com.sanchari.bus.databinding.ItemSeatJourneyBinding
+import com.sanchari.bus.ui.helper.AppNavigation
 
 /** Seat Management home: saved journeys, manual entry and booking-file import. */
 class SeatManagementActivity : SeatBaseActivity() {
@@ -23,8 +24,7 @@ class SeatManagementActivity : SeatBaseActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         binding = ActivitySeatManagementBinding.inflate(layoutInflater)
-        setContentView(binding.root)
-        setupToolbar(binding.toolbar)
+        AppNavigation.install(this, binding.root, binding.toolbar)
         binding.journeys.layoutManager = LinearLayoutManager(this)
         binding.journeys.adapter = adapter
         binding.importJourney.setOnClickListener {

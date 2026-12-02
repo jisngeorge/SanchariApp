@@ -22,8 +22,8 @@
     <string name="bus_stand_in_minutes">In %1$d min</string>
     <string name="bus_stand_tomorrow">Tomorrow · %1$s</string>
     <string name="bus_stand_towards">Towards %1$s</string>
-    <string name="bus_stand_scheduled_departure">Scheduled departure: %1$s · %2$s</string>
-    <string name="bus_stand_scheduled_arrival">Scheduled arrival: %1$s · %2$s</string>
+    <string name="bus_stand_scheduled_departure">Departure: %1$s · %2$s</string>
+    <string name="bus_stand_scheduled_arrival">Arrival: %1$s · %2$s</string>
     <string name="bus_stand_loading">Loading timetable…</string>
     <string name="bus_stand_load_failed">Could not load the installed timetable. Please retry.</string>
     <string name="bus_stand_changed">The saved stop is missing or has changed in the timetable. Choose your bus stand again.</string>
@@ -32,12 +32,12 @@
         <item quantity="other">%1$d arrival/departure times are missing or invalid and cannot be shown.</item>
     </plurals>
     <string name="bus_stand_retry">Retry</string>
-    <string name="bus_stand_settings">Bus stand settings</string>
     <string name="bus_stand_departure_window">Departure look-ahead (minutes)</string>
     <string name="bus_stand_arrival_window">Arrival look-ahead (minutes)</string>
-    <string name="bus_stand_window_hint">Whole minutes, 1–1,439</string>
-    <string name="bus_stand_invalid_window">Enter a whole number from 1 to 1,439.</string>
+    <string name="bus_stand_window_hint">1–60 minutes · Saved when leaving Settings</string>
+    <string name="bus_stand_decrease_departure">Decrease departure look-ahead</string>
+    <string name="bus_stand_increase_departure">Increase departure look-ahead</string>
+    <string name="bus_stand_decrease_arrival">Decrease arrival look-ahead</string>
+    <string name="bus_stand_increase_arrival">Increase arrival look-ahead</string>
     <string name="bus_stand_seconds">Show seconds on the clock</string>
-    <string name="bus_stand_save_settings">Save time windows</string>
-    <string name="bus_stand_settings_saved">Bus stand time windows saved</string>
 </resources>

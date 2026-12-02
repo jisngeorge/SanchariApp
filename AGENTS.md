@@ -63,8 +63,11 @@ Bus stand mode is an offline scheduled-arrival/departure board, opened from the
 home drawer (`BusStandActivity`). It is not live tracking and never establishes
 that a bus is physically present or has left. `BusStandPreferences` remembers one
 exact installed stop ID/name, departure look-ahead (5 minutes), arrival look-ahead
-(5 minutes), and clock seconds (on). Both windows accept 1–1,439 whole minutes
-in the Settings page's Bus stand mode section. The red digital clock uses device
+(5 minutes), and clock seconds (on). Both windows use non-editable up/down controls
+for 1–60 whole minutes in Settings and save on leaving the page, including
+backgrounding/recreation. Previously saved larger values are capped at 60.
+There is no Save button or Bus stand toolbar settings shortcut.
+The red digital clock uses device
 local time. Only this foreground page keeps the screen awake.
 
 `BusStandManager` loads installed-stop choices and a snapshot under
@@ -87,6 +90,7 @@ The reverse scan determines arrival eligibility, not its displayed direction.
 Exact stop IDs still select the stand's events and times.
 Cards reuse the search results' bus-type icons through `BusTypePresentation`.
 The page has no schedule/live-status notice; it remains schedule-only.
+Event times are labelled Departure or Arrival without a Scheduled prefix.
 
 The board shows Departing now (the full current minute), departures in 1..N
 minutes, and arrivals in 0..M minutes. Schedules repeat daily, including midnight
@@ -208,8 +212,13 @@ history icon and still opens both drafts and submission history.
 The full-width blue home header has a centered white app title and a white
 menu button. The menu opens a modal drawer with a blue (`brand_header`) body and
 a white header showing the Sanchari icon and title. Every item has a white icon:
-Bus stand mode, Seat Management, Check DB updates, Settings, Share, and Message
-admin. Back closes the drawer first.
+Bus Search (home icon), Bus stand mode, Seat Management, Check DB updates,
+Settings, Share, and Message admin. `AppNavigation` shares this drawer across
+Bus Search, Bus stand mode, Seat Management and Settings. Switching feature
+pages replaces the previous feature page rather than stacking them; choosing
+Bus Search or pressing Back from a feature root returns to the existing home
+page (or creates it if absent). Back closes an open drawer first. Detail/editor
+pages keep their existing navigation and do not have this drawer.
 Settings is a dedicated `SettingsActivity` page: a persisted sliding switch for
 database automation, Check for app update, and version information (app version,
 version code, timetable/community content versions). Long-pressing the version
@@ -315,7 +324,8 @@ overlaying the list rather than reserving a separate column.
 Contribution actions are handled by `BusSubmissionHandler`. Non-running services
 remain visible, with warning styling rather than being removed from searches.
 Bus details reuse the main page's rounded card styling and light/dark surfaces,
-preserving existing titles and wording. Stop times sit below stop names so halt
+preserving existing titles and wording. Suggest an edit uses a secondary outlined
+button with a green icon, not a green fill. Stop times sit below stop names so halt
 ranges can wrap; rating labels sit above their stars, and comment dates below
 usernames. Keep the edit/rating/comment and running-status contribution flows
 unchanged, including the ability to add a rating when no aggregate exists.

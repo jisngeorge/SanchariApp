@@ -6,7 +6,6 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.database.sqlite.SQLiteException
 import android.os.Bundle
-import android.view.MenuItem
 import android.view.WindowManager
 import android.widget.ArrayAdapter
 import android.widget.Filterable
@@ -27,6 +26,7 @@ import com.sanchari.bus.data.model.EditorStopOption
 import com.sanchari.bus.databinding.ActivityBusStandBinding
 import com.sanchari.bus.databinding.DialogBusStandPickerBinding
 import com.sanchari.bus.ui.adapter.BusStandAdapter
+import com.sanchari.bus.ui.helper.AppNavigation
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -62,7 +62,7 @@ class BusStandActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         binding = ActivityBusStandBinding.inflate(layoutInflater)
-        setContentView(binding.root)
+        AppNavigation.install(this, binding.root, binding.toolbar, onDataUpdated = ::loadBoard)
         preferences = BusStandPreferences(this)
         adapter = BusStandAdapter(
             openService = { startActivity(BusDetailsActivity.newIntent(this, it)) },
@@ -70,17 +70,6 @@ class BusStandActivity : AppCompatActivity() {
         )
         binding.board.layoutManager = LinearLayoutManager(this)
         binding.board.adapter = adapter
-        binding.toolbar.setNavigationOnClickListener { onBackPressedDispatcher.onBackPressed() }
-        binding.toolbar.menu.add(R.string.bus_stand_settings).apply {
-            setIcon(R.drawable.ic_settings)
-            icon?.setTint(android.graphics.Color.WHITE)
-            setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM)
-            setOnMenuItemClickListener {
-                startActivity(Intent(this@BusStandActivity, SettingsActivity::class.java)
-                    .putExtra(SettingsActivity.EXTRA_BUS_STAND, true))
-                true
-            }
-        }
         binding.chooseStand.setOnClickListener {
             if (pickerDialog == null) {
                 pickerQuery = ""

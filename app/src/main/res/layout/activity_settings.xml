@@ -89,13 +89,24 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:hint="@string/bus_stand_departure_window"
-                        app:helperText="@string/bus_stand_window_hint">
+                        app:helperText="@string/bus_stand_window_hint"
+                        app:startIconDrawable="@drawable/ic_decrement"
+                        app:startIconContentDescription="@string/bus_stand_decrease_departure"
+                        app:startIconCheckable="false"
+                        app:endIconMode="custom"
+                        app:endIconDrawable="@drawable/ic_increment"
+                        app:endIconContentDescription="@string/bus_stand_increase_departure"
+                        app:endIconCheckable="false">
                         <com.google.android.material.textfield.TextInputEditText
                             android:id="@+id/busStandDepartureWindow"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:inputType="number"
-                            android:maxLength="10"
+                            android:inputType="none"
+                            android:focusable="false"
+                            android:cursorVisible="false"
+                            android:longClickable="false"
+                            android:saveEnabled="false"
+                            android:gravity="center"
                             android:minHeight="56dp" />
                     </com.google.android.material.textfield.TextInputLayout>
                     <com.google.android.material.textfield.TextInputLayout
@@ -105,21 +116,26 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="8dp"
                         android:hint="@string/bus_stand_arrival_window"
-                        app:helperText="@string/bus_stand_window_hint">
+                        app:helperText="@string/bus_stand_window_hint"
+                        app:startIconDrawable="@drawable/ic_decrement"
+                        app:startIconContentDescription="@string/bus_stand_decrease_arrival"
+                        app:startIconCheckable="false"
+                        app:endIconMode="custom"
+                        app:endIconDrawable="@drawable/ic_increment"
+                        app:endIconContentDescription="@string/bus_stand_increase_arrival"
+                        app:endIconCheckable="false">
                         <com.google.android.material.textfield.TextInputEditText
                             android:id="@+id/busStandArrivalWindow"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:inputType="number"
-                            android:maxLength="10"
+                            android:inputType="none"
+                            android:focusable="false"
+                            android:cursorVisible="false"
+                            android:longClickable="false"
+                            android:saveEnabled="false"
+                            android:gravity="center"
                             android:minHeight="56dp" />
                     </com.google.android.material.textfield.TextInputLayout>
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/saveBusStandWindows"
-                        style="@style/Widget.Sanchari.Button.PrimaryAction"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:text="@string/bus_stand_save_settings" />
                     <com.google.android.material.switchmaterial.SwitchMaterial
                         android:id="@+id/busStandSeconds"
                         android:layout_width="match_parent"

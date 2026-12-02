@@ -35,7 +35,7 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/buttonSuggestEdit"
-                style="@style/Widget.Sanchari.Button.PrimaryAction"
+                style="@style/Widget.Sanchari.Button.HomeSecondary"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:minHeight="56dp"
@@ -44,6 +44,7 @@
                 android:textAllCaps="false"
                 app:cornerRadius="14dp"
                 app:icon="@drawable/ic_add"
+                app:iconTint="@color/action_green"
                 app:iconGravity="textStart" />
 
             <com.google.android.material.card.MaterialCardView

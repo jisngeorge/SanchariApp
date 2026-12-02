@@ -20,14 +20,14 @@ class BusStandPreferences(context: Context) {
     }
 
     var departureWindow: Int
-        get() = preferences.getInt("departure_window", 5)
+        get() = readWindow("departure_window")
         set(value) {
             require(value in BusStandSchedule.MIN_WINDOW..BusStandSchedule.MAX_WINDOW)
             preferences.edit { putInt("departure_window", value) }
         }
 
     var arrivalWindow: Int
-        get() = preferences.getInt("arrival_window", 5)
+        get() = readWindow("arrival_window")
         set(value) {
             require(value in BusStandSchedule.MIN_WINDOW..BusStandSchedule.MAX_WINDOW)
             preferences.edit { putInt("arrival_window", value) }
@@ -36,4 +36,11 @@ class BusStandPreferences(context: Context) {
     var showSeconds: Boolean
         get() = preferences.getBoolean("show_seconds", true)
         set(value) { preferences.edit { putBoolean("show_seconds", value) } }
+
+    private fun readWindow(key: String): Int {
+        val saved = preferences.getInt(key, 5)
+        val bounded = saved.coerceIn(BusStandSchedule.MIN_WINDOW, BusStandSchedule.MAX_WINDOW)
+        if (saved != bounded) preferences.edit { putInt(key, bounded) }
+        return bounded
+    }
 }
