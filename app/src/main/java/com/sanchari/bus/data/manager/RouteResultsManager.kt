@@ -9,9 +9,9 @@ import java.util.Locale
 object RouteResultsManager {
     enum class SortOrder {
         DEPARTURE_TIME,
+        NEXT_DEPARTURE,
         SHORTEST_JOURNEY,
-        LONGEST_JOURNEY,
-        NEXT_DEPARTURE
+        LONGEST_JOURNEY
     }
 
     fun busTypeKey(type: String): String = type.trim().uppercase(Locale.ROOT)

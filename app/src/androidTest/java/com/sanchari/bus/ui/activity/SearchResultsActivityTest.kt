@@ -23,17 +23,64 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.google.android.material.appbar.MaterialToolbar
 import com.sanchari.bus.R
+import com.sanchari.bus.data.local.BusSearchPreferences
 import com.sanchari.bus.data.model.BusService
 import com.sanchari.bus.data.model.RouteSearchResult
 import com.sanchari.bus.ui.adapter.BusServiceAdapter
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.After
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.util.Calendar
 
 @RunWith(AndroidJUnit4::class)
 class SearchResultsActivityTest {
+    private lateinit var searchPreferences: BusSearchPreferences
+    private var originalNextDeparturesFirst = false
+
+    @Before
+    fun useDefaultSearchPreference() {
+        searchPreferences = BusSearchPreferences(InstrumentationRegistry.getInstrumentation().targetContext)
+        originalNextDeparturesFirst = searchPreferences.nextDeparturesFirst
+        searchPreferences.nextDeparturesFirst = false
+    }
+
+    @After
+    fun restoreSearchPreference() {
+        searchPreferences.nextDeparturesFirst = originalNextDeparturesFirst
+    }
+
+    @Test
+    fun newSearchUsesPreferenceButManualSortSurvivesRecreationWithoutChangingPreference() {
+        val now = Calendar.getInstance()
+        val minutes = now.get(Calendar.HOUR_OF_DAY) * 60 + now.get(Calendar.MINUTE)
+        val services = listOf(
+            service("Passed", time(minutes - 20), time(minutes + 40)),
+            service("Later", time(minutes + 20), time(minutes + 80)),
+            service("Next", time(minutes + 5), time(minutes + 65)),
+            service("Unknown", "--:--", "--:--")
+        )
+        searchPreferences.nextDeparturesFirst = true
+        launch(services).use { scenario ->
+            awaitNames(scenario, listOf("Next", "Later", "Passed", "Unknown"))
+            onView(withId(R.id.action_sort_duration)).perform(click())
+            onView(withText(R.string.sort_departure_time)).perform(click())
+            awaitNames(scenario, services.map { it.name })
+            scenario.recreate()
+            awaitNames(scenario, services.map { it.name })
+            assertTrue(searchPreferences.nextDeparturesFirst)
+        }
+        launch(services).use { scenario ->
+            awaitNames(scenario, listOf("Next", "Later", "Passed", "Unknown"))
+        }
+        searchPreferences.nextDeparturesFirst = false
+        launch(services).use { scenario ->
+            awaitNames(scenario, services.map { it.name })
+        }
+    }
+
     @Test
     fun outerEdgeFastScrollbarDragsToLaterServicesWithoutASeparateColumn() {
         val services = (1..200).map { service("Scrollbar service $it", "08:00", "09:00") }

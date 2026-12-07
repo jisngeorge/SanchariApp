@@ -16,6 +16,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.google.android.material.appbar.MaterialToolbar
 import com.sanchari.bus.R
+import com.sanchari.bus.data.local.BusSearchPreferences
 import com.sanchari.bus.data.model.BusService
 import com.sanchari.bus.data.model.RouteSearchResult
 import com.sanchari.bus.ui.adapter.BusServiceAdapter
@@ -26,12 +27,51 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.After
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.util.Calendar
 
 @RunWith(AndroidJUnit4::class)
 class WildcardSearchResultsTest {
+    private lateinit var searchPreferences: BusSearchPreferences
+    private var originalNextDeparturesFirst = false
+
+    @Before
+    fun useDefaultSearchPreference() {
+        searchPreferences = BusSearchPreferences(InstrumentationRegistry.getInstrumentation().targetContext)
+        originalNextDeparturesFirst = searchPreferences.nextDeparturesFirst
+        searchPreferences.nextDeparturesFirst = false
+    }
+
+    @After
+    fun restoreSearchPreference() {
+        searchPreferences.nextDeparturesFirst = originalNextDeparturesFirst
+    }
+
+    @Test
+    fun wildcardSearchesUseNextEventsPreferenceForTheirKnownEndpoint() {
+        val now = Calendar.getInstance()
+        val minute = now.get(Calendar.HOUR_OF_DAY) * 60 + now.get(Calendar.MINUTE)
+        searchPreferences.nextDeparturesFirst = true
+        val outbound = listOf(
+            result(1, "Origin", time(minute - 20), time(minute + 10), "ORDINARY"),
+            result(2, "Origin", time(minute + 10), time(minute - 20), "ORDINARY"),
+            result(3, "Origin", "--:--", "--:--", "ORDINARY")
+        )
+        launch("Known stop", "*", outbound).use { scenario ->
+            awaitResults(scenario, listOf(2, 1, 3))
+            scenario.recreate()
+            awaitResults(scenario, listOf(2, 1, 3))
+        }
+        launch("*", "Known stop", outbound).use { scenario ->
+            awaitResults(scenario, listOf(1, 2, 3))
+            scenario.recreate()
+            awaitResults(scenario, listOf(1, 2, 3))
+        }
+    }
+
     @Test
     fun outboundShowsPairedPlacesTimesAndAllEligibleServices() {
         val longDestination = "A very long destination name that must wrap across multiple lines"

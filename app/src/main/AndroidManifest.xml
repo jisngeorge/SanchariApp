@@ -80,6 +80,13 @@
             android:theme="@style/Theme.SanchariApp.NoActionBar" />
 
         <activity
+            android:name=".ui.activity.SeatBookingFileGuideActivity"
+            android:exported="false"
+            android:label="@string/seat_file_guide_title"
+            android:parentActivityName=".ui.activity.SeatManagementActivity"
+            android:theme="@style/Theme.SanchariApp.NoActionBar" />
+
+        <activity
             android:name=".ui.activity.SeatManualEntryActivity"
             android:exported="false"
             android:label="@string/seat_manual_title"

@@ -71,6 +71,33 @@
             </com.google.android.material.card.MaterialCardView>
 
             <TextView
+                android:id="@+id/busSearchSettingsHeading"
+                style="@style/SettingsHeading"
+                android:layout_marginTop="16dp"
+                android:text="@string/settings_bus_search_heading" />
+
+            <com.google.android.material.card.MaterialCardView
+                style="@style/SettingsCard">
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="16dp">
+                    <com.google.android.material.switchmaterial.SwitchMaterial
+                        android:id="@+id/nextDeparturesFirst"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:minHeight="56dp"
+                        android:switchPadding="12dp"
+                        android:text="@string/settings_next_departures_first"
+                        android:textAppearance="?attr/textAppearanceBody1"
+                        app:thumbTint="@color/settings_switch_thumb"
+                        app:trackTint="@color/settings_switch_track"
+                        app:useMaterialThemeColors="false" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <TextView
                 android:id="@+id/busStandSettingsHeading"
                 style="@style/SettingsHeading"
                 android:layout_marginTop="16dp"

@@ -3,11 +3,27 @@ package com.sanchari.bus.data.manager
 import com.sanchari.bus.data.manager.RouteResultsManager.SortOrder
 import com.sanchari.bus.data.model.BusService
 import com.sanchari.bus.data.model.RouteSearchStatistics
+import com.sanchari.bus.data.model.RouteSearchMode
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class RouteResultsManagerTest {
+    @Test
+    fun nextDeparturesImmediatelyFollowClockTimeInEverySortMenu() {
+        assertEquals(
+            listOf(SortOrder.DEPARTURE_TIME, SortOrder.NEXT_DEPARTURE,
+                SortOrder.SHORTEST_JOURNEY, SortOrder.LONGEST_JOURNEY),
+            RouteResultsManager.sortOrders(RouteSearchMode.FIXED_ROUTE)
+        )
+        for (mode in listOf(RouteSearchMode.DEPARTURES, RouteSearchMode.ARRIVALS)) {
+            assertEquals(
+                listOf(SortOrder.DEPARTURE_TIME, SortOrder.NEXT_DEPARTURE),
+                RouteResultsManager.sortOrders(mode)
+            )
+        }
+    }
+
     @Test
     fun sortsByJourneyDurationInBothDirectionsWithUnknownTimesLast() {
         val unknown = service("unknown", "--:--", "10:00")

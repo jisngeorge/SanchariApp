@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+    <item
+        android:id="@+id/action_booking_file_guide"
+        android:title="@string/seat_file_guide_title"
+        app:showAsAction="never" />
+</menu>

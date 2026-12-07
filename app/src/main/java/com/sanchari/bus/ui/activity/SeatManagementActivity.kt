@@ -1,6 +1,7 @@
 package com.sanchari.bus.ui.activity
 
 import android.content.Intent
+import android.graphics.Color
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -25,6 +26,19 @@ class SeatManagementActivity : SeatBaseActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivitySeatManagementBinding.inflate(layoutInflater)
         AppNavigation.install(this, binding.root, binding.toolbar)
+        binding.toolbar.inflateMenu(R.menu.menu_seat_management)
+        binding.toolbar.overflowIcon = binding.toolbar.overflowIcon?.mutate()?.apply {
+            setTint(Color.WHITE)
+        }
+        binding.toolbar.setOnMenuItemClickListener { item ->
+            when (item.itemId) {
+                R.id.action_booking_file_guide -> {
+                    startActivity(Intent(this, SeatBookingFileGuideActivity::class.java))
+                    true
+                }
+                else -> false
+            }
+        }
         binding.journeys.layoutManager = LinearLayoutManager(this)
         binding.journeys.adapter = adapter
         binding.importJourney.setOnClickListener {

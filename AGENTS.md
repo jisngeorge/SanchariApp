@@ -59,7 +59,7 @@ All paths below are relative to the repository root. Kotlin source lives under
 
 ## Local data and ownership
 
-Bus stand mode is an offline scheduled-arrival/departure board, opened from the
+Bus Stand Mode is an offline scheduled-arrival/departure board, opened from the
 home drawer (`BusStandActivity`). It is not live tracking and never establishes
 that a bus is physically present or has left. `BusStandPreferences` remembers one
 exact installed stop ID/name, departure look-ahead (5 minutes), arrival look-ahead
@@ -108,6 +108,12 @@ from the home drawer. Its JSON file format and user workflow are documented in
 not yet been validated with a conductor. `SeatJourney`/`SeatAvailability` hold
 segment and occupancy rules; `SeatImport` validates files, while
 `SeatJourneyImporter`/`SeatJourneyStore` handle snapshot import and persistence.
+The Import booking file button is outlined with a green plus icon, not a green fill.
+The toolbar's three-dot overflow menu contains Booking file format and AI prompt;
+there is no guide button on the page. This action opens a selectable, scrollable guide
+with the supported fields, limits, privacy/review advice and a fictional JSON
+example. Copy guide and example copies the complete static text for use as an
+image-to-JSON prompt; the app never sends bookings or documents to an AI tool.
 Booking files (JSON object/array or CSV) are operator-neutral and loosely coupled:
 only passengers, seat numbers and optional stop **names** (missing = whole trip),
 plus optional hints (`totalSeats`, date, service name, etc.); no Sanchari IDs.
@@ -212,15 +218,16 @@ history icon and still opens both drafts and submission history.
 The full-width blue home header has a centered white app title and a white
 menu button. The menu opens a modal drawer with a blue (`brand_header`) body and
 a white header showing the Sanchari icon and title. Every item has a white icon:
-Bus Search (home icon), Bus stand mode, Seat Management, Check DB updates,
+Bus Search (home icon), Bus Stand Mode, Seat Management, Check DB updates,
 Settings, Share, and Message admin. `AppNavigation` shares this drawer across
-Bus Search, Bus stand mode, Seat Management and Settings. Switching feature
+Bus Search, Bus Stand Mode, Seat Management and Settings. Switching feature
 pages replaces the previous feature page rather than stacking them; choosing
 Bus Search or pressing Back from a feature root returns to the existing home
 page (or creates it if absent). Back closes an open drawer first. Detail/editor
 pages keep their existing navigation and do not have this drawer.
 Settings is a dedicated `SettingsActivity` page: a persisted sliding switch for
-database automation, Check for app update, and version information (app version,
+database automation, Check for app update, a Bus Search section immediately after
+Updates, and version information (app version,
 version code, timetable/community content versions). Long-pressing the version
 code opens the read-only `DebugActivity` diagnostics page, which excludes the
 UUID, contacts and payload contents. The green top-right up arrow appears only
@@ -369,8 +376,13 @@ as next day, and excludes missing, invalid or identical endpoint times. Timed
 coverage and exclusions are available through the summary's long-press tooltip
 and accessibility description. These are timetable estimates, not live times.
 Toolbar icons offer sorting, bus-type multi-selection (with an All types reset),
-and alternative stops. The sort dialog includes next-departure ordering alongside
-shortest/longest journey and original departure-time order; there is no separate
+and alternative stops. The sort dialog lists departure time, next departures first,
+shortest journey and longest journey in that order. `BusSearchPreferences` stores
+a default-off Next departures first switch in Settings, without explanatory text;
+new route results use this
+preference (next arrivals for inbound wildcard results), while recreated results
+retain their own selected sort. Departure time remains the default, and changing
+sorting in one result list does not change the saved preference. There is no separate
 next-departure icon. `RouteResultsManager`
 applies these options without modifying the original search results. Next
 departures are ordered from the device's local current minute, wrapping passed
@@ -792,6 +804,8 @@ Pending picker state survives recreation; active downloads/saves cancel on pause
   compatible with queries and externally published snapshots.
 - Leave unrelated local changes alone; do not commit generated builds, caches,
   machine-specific `local.properties`, or incidental IDE files.
+  Ignore rules cover build directories, Kotlin caches, `app\release`, Android
+  packages and JVM diagnostic dumps; keep source assets and the Gradle wrapper tracked.
 
 ## Build and validation
 

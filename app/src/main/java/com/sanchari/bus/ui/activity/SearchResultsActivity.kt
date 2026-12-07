@@ -15,6 +15,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.sanchari.bus.R
+import com.sanchari.bus.data.local.BusSearchPreferences
 import com.sanchari.bus.data.manager.RouteResultsManager
 import com.sanchari.bus.data.manager.RouteResultsManager.SortOrder
 import com.sanchari.bus.data.manager.SearchManager
@@ -94,7 +95,8 @@ class SearchResultsActivity : AppCompatActivity() {
         selectedTypes = savedInstanceState?.getStringArrayList(STATE_SELECTED_TYPES)?.toSet()
         sortOrder = SortOrder.entries.firstOrNull {
             it.name == savedInstanceState?.getString(STATE_SORT_ORDER)
-        }?.takeIf { it in RouteResultsManager.sortOrders(searchMode) } ?: SortOrder.DEPARTURE_TIME
+        }?.takeIf { it in RouteResultsManager.sortOrders(searchMode) }
+            ?: BusSearchPreferences(this).defaultSortOrder
 
         binding.tvToolbarTitle.text = getString(
             R.string.route_search_title,

@@ -59,13 +59,14 @@
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/importJourney"
-                        style="@style/Widget.Sanchari.Button.PrimaryAction"
+                        style="@style/Widget.Sanchari.Button.HomeSecondary"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="12dp"
                         android:minHeight="52dp"
                         android:text="@string/seat_import_file"
-                        app:icon="@drawable/ic_add" />
+                        app:icon="@drawable/ic_add"
+                        app:iconTint="@color/action_green" />
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/manualJourney"

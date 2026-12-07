@@ -11,6 +11,7 @@ import com.sanchari.bus.BuildConfig
 import com.sanchari.bus.R
 import com.sanchari.bus.data.local.LocalVersionManager
 import com.sanchari.bus.data.local.BusStandPreferences
+import com.sanchari.bus.data.local.BusSearchPreferences
 import com.sanchari.bus.data.manager.BusStandSchedule
 import com.sanchari.bus.databinding.ActivitySettingsBinding
 import com.sanchari.bus.ui.helper.ApkDownloadManager
@@ -20,7 +21,7 @@ import com.google.android.material.textfield.TextInputEditText
 import com.google.android.material.textfield.TextInputLayout
 import java.util.Locale
 
-/** Update and bus-stand preferences, app-update checks and version information. */
+/** Search, update and bus-stand preferences, app-update checks and version information. */
 class SettingsActivity : AppCompatActivity() {
     private lateinit var binding: ActivitySettingsBinding
     private lateinit var apkDownloadManager: ApkDownloadManager
@@ -52,6 +53,11 @@ class SettingsActivity : AppCompatActivity() {
         binding.autoDatabaseUpdates.isChecked = LocalVersionManager.autoDatabaseUpdatesEnabled(this)
         binding.autoDatabaseUpdates.setOnCheckedChangeListener { _, enabled ->
             LocalVersionManager.setAutoDatabaseUpdatesEnabled(this, enabled)
+        }
+        val searchPreferences = BusSearchPreferences(this)
+        binding.nextDeparturesFirst.isChecked = searchPreferences.nextDeparturesFirst
+        binding.nextDeparturesFirst.setOnCheckedChangeListener { _, checked ->
+            searchPreferences.nextDeparturesFirst = checked
         }
 
         binding.checkAppUpdate.setOnClickListener {

@@ -89,6 +89,8 @@
     <string name="home_menu_check_db_updates">Check DB updates</string>
     <string name="navigate_up">Navigate up</string>
     <string name="settings_updates_heading">Updates</string>
+    <string name="settings_bus_search_heading">Bus Search</string>
+    <string name="settings_next_departures_first">Next departures first</string>
     <string name="settings_about_heading">About</string>
     <string name="settings_app_version">App version</string>
     <string name="settings_version_code">Version code</string>
