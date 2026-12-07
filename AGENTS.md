@@ -153,8 +153,29 @@ before creating a journey. Pending past-due bookings and overdue occupied seats
 block reuse until explicitly resolved. Seat projections are estimates and never
 automatically release physical occupancy.
 
+The Calendar (`CalendarActivity`, opened from the home drawer) is a month grid of
+user-owned records with coloured per-type dots; tapping a day lists its entries
+with an Add note action. Phase 1 implements diary notes (`DiaryEditorActivity`:
+date, optional time, title/notes, tags, optional vehicle, simple repeat with an
+optional end date). Maintenance, revenue and payment/EMI records are later phases
+on the same foundation; unknown or not-yet-editable types display read-only.
+Records live in the app-private `UserRecords.db` (`RecordsStore`, schema v1,
+separate from `UserDatabase.db`), excluded from backups and device transfer, and
+are never uploaded or logged. Entries are stored as their file-format JSON so
+unknown fields survive. `RecordsFormat` defines the strict versioned
+`sanchari-records` JSON file specified in `docs\calendar-records.md`;
+`RecordsMerge` merges imports by ID (strictly newer `updatedAt` wins, tombstones
+for deletions) after a counts preview; `RecurrenceExpander` expands repeats for the
+visible month without drift. Only Import/export (system file pickers) are in the
+Calendar overflow menu. Files are intended to be created and consumed by the app,
+not authored by AI tools; keep format documentation in the repository, not the UI.
+Reminders are stored but not yet notified.
+Store work runs on IO under `RecordsBaseActivity`'s shared mutex. `CalendarDate`
+is used instead of `java.time` (minSdk 24 without desugaring).
+
 `DatabaseConstants.kt` is the central reference for filenames, table names, column
-names, and local user schema version. There are three distinct databases:
+names, and local user schema version. There are three distinct shared databases
+(feature-local stores such as `SeatJourneys.db` and `UserRecords.db` are separate):
 
 | Database | Ownership and tables |
 | --- | --- |
@@ -218,9 +239,9 @@ history icon and still opens both drafts and submission history.
 The full-width blue home header has a centered white app title and a white
 menu button. The menu opens a modal drawer with a blue (`brand_header`) body and
 a white header showing the Sanchari icon and title. Every item has a white icon:
-Bus Search (home icon), Bus Stand Mode, Seat Management, Check DB updates,
+Bus Search (home icon), Bus Stand Mode, Seat Management, Calendar, Check DB updates,
 Settings, Share, and Message admin. `AppNavigation` shares this drawer across
-Bus Search, Bus Stand Mode, Seat Management and Settings. Switching feature
+Bus Search, Bus Stand Mode, Seat Management, Calendar and Settings. Switching feature
 pages replaces the previous feature page rather than stacking them; choosing
 Bus Search or pressing Back from a feature root returns to the existing home
 page (or creates it if absent). Back closes an open drawer first. Detail/editor

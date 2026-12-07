@@ -10,6 +10,10 @@
     <exclude domain="database" path="SeatJourneys.db-journal" />
     <exclude domain="database" path="SeatJourneys.db-wal" />
     <exclude domain="database" path="SeatJourneys.db-shm" />
+    <exclude domain="database" path="UserRecords.db" />
+    <exclude domain="database" path="UserRecords.db-journal" />
+    <exclude domain="database" path="UserRecords.db-wal" />
+    <exclude domain="database" path="UserRecords.db-shm" />
     <!--
    <include domain="sharedpref" path="."/>
    <exclude domain="sharedpref" path="device.xml"/>

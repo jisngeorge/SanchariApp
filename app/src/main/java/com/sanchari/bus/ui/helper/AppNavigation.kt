@@ -20,6 +20,7 @@ import com.sanchari.bus.data.local.LocalVersionManager
 import com.sanchari.bus.data.model.AppConfig
 import com.sanchari.bus.databinding.ActivityNavigationBinding
 import com.sanchari.bus.ui.activity.BusStandActivity
+import com.sanchari.bus.ui.activity.CalendarActivity
 import com.sanchari.bus.ui.activity.MainActivity
 import com.sanchari.bus.ui.activity.SeatManagementActivity
 import com.sanchari.bus.ui.activity.SettingsActivity
@@ -30,7 +31,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 
-/** Navigation shared by the four top-level pages; child editors keep their own back stack. */
+/** Navigation shared by the five top-level pages; child editors keep their own back stack. */
 class AppNavigation(
     private val activity: AppCompatActivity,
     private val drawer: DrawerLayout,
@@ -110,6 +111,7 @@ class AppNavigation(
                 R.id.action_bus_search -> goTo(MainActivity::class.java)
                 R.id.action_bus_stand -> goTo(BusStandActivity::class.java)
                 R.id.action_seat_management -> goTo(SeatManagementActivity::class.java)
+                R.id.action_calendar -> goTo(CalendarActivity::class.java)
                 R.id.action_home_settings -> goTo(SettingsActivity::class.java)
                 R.id.action_check_db_updates -> checkDatabaseUpdates()
                 R.id.action_share_app -> shareApp()

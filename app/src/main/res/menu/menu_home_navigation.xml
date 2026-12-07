@@ -12,6 +12,10 @@
         android:icon="@drawable/ic_seat_management"
         android:title="@string/seat_management_title" />
     <item
+        android:id="@+id/action_calendar"
+        android:icon="@drawable/ic_calendar"
+        android:title="@string/calendar_title" />
+    <item
         android:id="@+id/action_check_db_updates"
         android:icon="@drawable/ic_database"
         android:title="@string/home_menu_check_db_updates" />

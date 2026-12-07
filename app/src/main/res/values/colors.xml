@@ -18,4 +18,10 @@
     <color name="preview_added">#216E39</color>
     <color name="preview_removed">#B42318</color>
     <color name="preview_bus_type">#00695C</color>
+    <color name="record_diary">#6A1B9A</color>
+    <color name="record_maintenance">#E65100</color>
+    <color name="record_revenue">#2E7D32</color>
+    <color name="record_payment">#C62828</color>
+    <color name="record_other">#546E7A</color>
+    <color name="calendar_selected">#DCE9FA</color>
 </resources>

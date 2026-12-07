@@ -80,6 +80,21 @@
             android:theme="@style/Theme.SanchariApp.NoActionBar" />
 
         <activity
+            android:name=".ui.activity.CalendarActivity"
+            android:exported="false"
+            android:label="@string/calendar_title"
+            android:parentActivityName=".ui.activity.MainActivity"
+            android:theme="@style/Theme.SanchariApp.NoActionBar" />
+
+        <activity
+            android:name=".ui.activity.DiaryEditorActivity"
+            android:exported="false"
+            android:label="@string/diary_new_title"
+            android:parentActivityName=".ui.activity.CalendarActivity"
+            android:theme="@style/Theme.SanchariApp.NoActionBar"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
             android:name=".ui.activity.SeatBookingFileGuideActivity"
             android:exported="false"
             android:label="@string/seat_file_guide_title"
