@@ -102,6 +102,14 @@
                 style="@style/SettingsHeading" />
 
             <com.google.android.material.button.MaterialButton
+                android:id="@+id/reminderAccess"
+                style="@style/Widget.Sanchari.Button.HomeSecondary"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/calendar_reminders_blocked"
+                android:visibility="gone" />
+
+            <com.google.android.material.button.MaterialButton
                 android:id="@+id/addNote"
                 style="@style/Widget.Sanchari.Button.HomeSecondary"
                 android:layout_width="match_parent"
@@ -110,6 +118,13 @@
                 android:text="@string/calendar_add_note"
                 app:icon="@drawable/ic_add"
                 app:iconTint="@color/action_green" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/templates"
+                style="@style/Widget.Sanchari.Button.HomeSecondary"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/calendar_templates" />
 
             <TextView
                 android:id="@+id/emptyDay"

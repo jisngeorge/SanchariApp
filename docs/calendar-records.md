@@ -18,7 +18,7 @@ A UTF-8 JSON object of at most 5 MB. A byte-order mark is allowed.
 ```json
 {
   "format": "sanchari-records",
-  "formatVersion": 1,
+  "formatVersion": 2,
   "exportedAt": "2026-03-01T08:00:00.000Z",
   "app": { "versionCode": 42 },
   "subjects": [],
@@ -29,7 +29,7 @@ A UTF-8 JSON object of at most 5 MB. A byte-order mark is allowed.
 | Field | Rules |
 | --- | --- |
 | `format` | Required; exactly `sanchari-records`. |
-| `formatVersion` | Required integer. Files newer than the app's version (1) are rejected. |
+| `formatVersion` | Required integer. Version 2 is exported; versions 1 and 2 can be imported. Newer versions are rejected. |
 | `exportedAt` | Optional timestamp, informational. |
 | `app` | Optional, informational; written on export. |
 | `subjects` | Optional list of up to 500 subjects. |
@@ -60,7 +60,7 @@ Subjects are things records can be about. In phase 1 the only kind is
 | Field | Rules |
 | --- | --- |
 | `id` | As for subjects. Optional; see generated IDs. |
-| `type` | Required, lower-case identifier: `diary`, `maintenance`, `revenue`, `payment`, or a future type. |
+| `type` | Required, lower-case identifier: `diary`, `diary_template`, `maintenance`, `revenue`, `payment`, or a future type. |
 | `date` | Required `yyyy-MM-dd`, years 1900 to 2999. |
 | `time` | Optional 24-hour `HH:mm`. Missing means all day. |
 | `title` | Up to 200 characters. |
@@ -68,7 +68,9 @@ Subjects are things records can be about. In phase 1 the only kind is
 | `tags` | Up to 20 text tags, each up to 40 characters. |
 | `subjectId` | Optional subject ID. Unknown IDs are kept but not shown. |
 | `recurrence` | Optional; see below. |
-| `reminder` | Optional `{ "minutesBefore": 0..525600 }`. Stored only; no notifications yet. |
+| `reminder` | Optional `{ "minutesBefore": 0..525600, "time": "HH:mm" }`. Uses the note's time, or its separate reminder time for an all-day note. |
+| `color` | Optional palette index 0..7: blue, green, purple, orange, teal, pink, indigo, brown. |
+| `templateId` / `templateDate` | Optional pair identifying the source template and the original occurrence date. Retained even if a daily entry is moved or deleted. |
 | `data` | Optional object of up to 20,000 characters, specific to the type. |
 | `createdAt` | Optional timestamp; defaults to `updatedAt`. |
 | `updatedAt` | Timestamp used for merging. Missing means oldest possible. |
@@ -91,8 +93,54 @@ unknown type appear as read-only calendar entries.
 - Monthly and yearly repeats are computed from the original date. If a day
   does not exist in a month, the last day of that month is used, without drift:
   31 January repeats on 28/29 February and then on 31 March.
-- Phase 1 edits a repeating entry as a whole series. There are no per-occurrence
-  exceptions.
+- New repeats are saved as `diary_template` records with a **required** inclusive
+  `until` date. Each occurrence becomes an independent `diary` snapshot, with no
+  recurrence, its own stable ID and a `templateId` / `templateDate` pair.
+- Templates do not themselves appear as calendar events or generate alarms.
+  The Templates button opens their editor. Saving a template creates only
+  previously missing dates: existing edited notes and deletion tombstones are
+  never overwritten. Shortening a range does not delete already-created notes;
+  deleting the template leaves those notes intact. These rules are stated in
+  the template editor.
+- Removing or editing a day affects that day alone. Version-1 recurring diary
+  notes remain readable: the editor writes an independent occurrence override.
+  Its original date is suppressed even when that override is moved or deleted.
+- Import/export includes templates, daily entries and tombstones. Import does
+  not regenerate entries from templates, preventing resurrection of removals.
+- Template generation is atomic and bounded by the existing 20,000-record and
+  5 MB export limits; an oversized range is rejected, never truncated.
+- New notes/templates choose the least-used palette colour; users can select
+  another colour. Daily snapshots inherit their template's colour and can change
+  it independently. Colours are theme-aware; the eight-colour palette is reused
+  when exhausted. The calendar shows up to three distinct-colour dots per date;
+  the day list identifies each entry's colour by name as well as its stripe.
+
+### Local reminders
+
+- Remind me is ticked for new notes/templates. It uses the note's time; an
+  all-day note requires a separate reminder time unless the user unticks it.
+  Existing notes retain their reminder setting. Imported lead-minute offsets
+  are preserved and displayed in the editor.
+- Android notification permission (13+) and Alarms & reminders special access
+  (12+) are requested when saving an enabled reminder. A denial does not
+  silently save an inactive alarm: the user can grant access, cancel, or
+  explicitly save without reminders. Calendar warns if access is later blocked
+  or an imported reminder has no usable time.
+- A private, high-importance notification with the channel's sound appears in
+  the notification panel. It is not a full-screen alarm. Android channel,
+  Do Not Disturb, battery and device restrictions still apply. The lock-screen
+  public version contains no note contents.
+- One exact wakeup covers the earliest due timestamp, delivering all notes at
+  that instant and scheduling the next wakeup. If Android delays a wakeup,
+  notes that became due while waiting are also delivered. Alarms reload stored records
+  before delivery; edits/deletions and imports reconcile the schedule.
+- Boot, app replacement, clock/timezone changes and app/Calendar opening
+  reconstruct future alarms from local data. Times use the device timezone;
+  a DST gap normalizes to the next valid time, and an ambiguous time fires once.
+  Past reminders missed while the device was off are not replayed.
+- Database access runs on IO under the same mutex as editors. Alarm intents
+  contain only a trigger timestamp, not note text. No records are uploaded or
+  logged.
 
 ### Reserved `data` shapes (later phases)
 
@@ -128,7 +176,7 @@ These shapes are planned but not yet implemented. Money is an integer
 ```json
 {
   "format": "sanchari-records",
-  "formatVersion": 1,
+  "formatVersion": 2,
   "subjects": [
     { "id": "bus-1", "kind": "vehicle", "label": "KL 00 X 0000", "updatedAt": "2026-03-01T08:00:00Z" }
   ],
@@ -150,7 +198,7 @@ These shapes are planned but not yet implemented. Money is an integer
       "date": "2026-03-05",
       "title": "Vehicle loan EMI",
       "recurrence": { "freq": "monthly", "count": 36 },
-      "reminder": { "minutesBefore": 1440 },
+      "reminder": { "minutesBefore": 1440, "time": "09:00" },
       "data": { "amountMinor": 3500000, "currency": "INR", "payee": "Example Bank" },
       "subjectId": "bus-1",
       "updatedAt": "2026-03-01T08:00:00Z"

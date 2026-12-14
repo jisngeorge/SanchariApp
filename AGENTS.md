@@ -156,21 +156,34 @@ automatically release physical occupancy.
 The Calendar (`CalendarActivity`, opened from the home drawer) is a month grid of
 user-owned records with coloured per-type dots; tapping a day lists its entries
 with an Add note action. Phase 1 implements diary notes (`DiaryEditorActivity`:
-date, optional time, title/notes, tags, optional vehicle, simple repeat with an
-optional end date). Maintenance, revenue and payment/EMI records are later phases
+date, optional time, title/notes, tags, optional vehicle). The Templates button
+creates repeating templates with a required inclusive Repeat until date.
+Each date is an independent diary snapshot; editing/removing a day never changes
+other dates. Saving a template creates only missing dates and never replaces
+edited notes or tombstones. Shortening/deleting a template retains existing days.
+Version-1 repeating notes use per-occurrence overrides, including moved/deleted
+exceptions. Maintenance, revenue and payment/EMI records are later phases
 on the same foundation; unknown or not-yet-editable types display read-only.
-Records live in the app-private `UserRecords.db` (`RecordsStore`, schema v1,
+Records live in the app-private `UserRecords.db` (`RecordsStore`, schema v2,
 separate from `UserDatabase.db`), excluded from backups and device transfer, and
 are never uploaded or logged. Entries are stored as their file-format JSON so
 unknown fields survive. `RecordsFormat` defines the strict versioned
-`sanchari-records` JSON file specified in `docs\calendar-records.md`;
+`sanchari-records` JSON file (exports v2, imports v1/v2) specified in `docs\calendar-records.md`;
 `RecordsMerge` merges imports by ID (strictly newer `updatedAt` wins, tombstones
 for deletions) after a counts preview; `RecurrenceExpander` expands repeats for the
 visible month without drift. Only Import/export (system file pickers) are in the
 Calendar overflow menu. Files are intended to be created and consumed by the app,
 not authored by AI tools; keep format documentation in the repository, not the UI.
-Reminders are stored but not yet notified.
-Store work runs on IO under `RecordsBaseActivity`'s shared mutex. `CalendarDate`
+Calendar dots/entry stripes use selectable theme-aware colours per note/template,
+not just per record type. Snapshots inherit template colours; eight colours reuse
+the least-used colour after exhaustion. Remind me defaults on for new entries,
+using note time or a required separate time for all-day notes. `CalendarReminders`
+uses one next exact alarm and private notification-panel notifications with sound,
+not full-screen alarms. Notification and exact-alarm access are requested explicitly;
+Calendar warns about blocked/untimed reminders. Boot, app replacement, clock/timezone
+changes and app/Calendar opening rebuild future alarms; past alarms are not replayed.
+`CalendarReminderReceiver` reloads data before delivery and never logs note contents.
+Store work runs on IO under `RecordsAccess.mutex`, shared with receivers. `CalendarDate`
 is used instead of `java.time` (minSdk 24 without desugaring).
 
 `DatabaseConstants.kt` is the central reference for filenames, table names, column

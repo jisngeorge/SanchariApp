@@ -3,6 +3,7 @@ package com.sanchari.bus.data.manager
 import com.sanchari.bus.data.model.CalendarDate
 import com.sanchari.bus.data.model.CalendarRecord
 import com.sanchari.bus.data.model.RecordSubject
+import com.sanchari.bus.data.model.RecordTypes
 import com.sanchari.bus.data.model.RecordsDocument
 import com.sanchari.bus.data.model.Recurrence
 import com.sanchari.bus.data.model.RecurrenceFrequency
@@ -28,7 +29,7 @@ import kotlinx.serialization.json.intOrNull
  */
 object RecordsFormat {
     const val FORMAT = "sanchari-records"
-    const val VERSION = 1
+    const val VERSION = 2
     const val MAX_BYTES = 5 * 1024 * 1024
     const val MAX_RECORDS = 20_000
     const val MAX_SUBJECTS = 500
@@ -50,7 +51,8 @@ object RecordsFormat {
     )
     private val RECORD_KEYS = setOf(
         "id", "type", "date", "time", "title", "notes", "tags", "subjectId",
-        "recurrence", "reminder", "data", "createdAt", "updatedAt", "deleted"
+        "recurrence", "reminder", "data", "createdAt", "updatedAt", "deleted",
+        "color", "templateId", "templateDate"
     )
     private val SUBJECT_KEYS = setOf("id", "kind", "label", "serviceId", "updatedAt", "deleted")
     private const val DAY_MILLIS = 86_400_000L
@@ -160,7 +162,15 @@ object RecordsFormat {
                 recurrence.count?.let { put("count", JsonPrimitive(it)) }
             })
         }
-        record.reminder?.let { map["reminder"] = JsonObject(mapOf("minutesBefore" to JsonPrimitive(it.minutesBefore))) }
+        record.reminder?.let { reminder ->
+            map["reminder"] = JsonObject(buildMap {
+                put("minutesBefore", JsonPrimitive(reminder.minutesBefore))
+                reminder.time?.let { put("time", JsonPrimitive(it)) }
+            })
+        }
+        record.color?.let { map["color"] = JsonPrimitive(it) }
+        record.templateId?.let { map["templateId"] = JsonPrimitive(it) }
+        record.templateDate?.let { map["templateDate"] = JsonPrimitive(it.toString()) }
         if (record.data.isNotEmpty()) map["data"] = record.data
         map["createdAt"] = JsonPrimitive(formatTimestamp(record.createdAt))
         map["updatedAt"] = JsonPrimitive(formatTimestamp(record.updatedAt))
@@ -210,13 +220,24 @@ object RecordsFormat {
         val updatedAt = obj.timestamp("updatedAt", where) ?: 0L
         val createdAt = obj.timestamp("createdAt", where) ?: updatedAt
         val deleted = obj.boolean("deleted", where)
+        require(type != RecordTypes.DIARY_TEMPLATE || deleted || recurrence?.until != null) {
+            "$where needs a Repeat until date for its template."
+        }
+        val color = obj.int("color", where)
+        require(color == null || color in 0 until RecordTemplates.COLOR_COUNT) { "$where has an invalid color." }
+        val templateId = obj.string("templateId", where)
+        require(templateId == null || isId(templateId)) { "$where has an invalid templateId." }
+        val templateDate = obj.string("templateDate", where)?.let {
+            CalendarDate.parse(it) ?: throw IllegalArgumentException("$where has an invalid templateDate.")
+        }
+        require((templateId == null) == (templateDate == null)) { "$where needs both templateId and templateDate." }
         val id = obj.string("id", where)?.trim()?.also {
             require(isId(it)) { "$where has an invalid id; use up to 64 letters, digits, '.', '_', ':' or '-'." }
         } ?: generatedId("r", type, date.toString(), time.orEmpty(), title, notes)
         val extras = JsonObject(obj.filterKeys { it !in RECORD_KEYS })
         return CalendarRecord(
             id, type, date, time, title, notes, tags, subjectId, recurrence, reminder,
-            data, createdAt, updatedAt, deleted, extras
+            data, createdAt, updatedAt, deleted, extras, color, templateId, templateDate
         )
     }
 
@@ -311,7 +332,9 @@ object RecordsFormat {
         val minutes = obj.int("minutesBefore", where)
             ?: throw IllegalArgumentException("$where needs reminder minutesBefore.")
         require(minutes in 0..MAX_REMINDER_MINUTES) { "$where has an invalid reminder minutesBefore." }
-        return Reminder(minutes)
+        val time = obj.string("time", where)
+        require(time == null || isTime(time)) { "$where has an invalid reminder time." }
+        return Reminder(minutes, time)
     }
 
     private fun JsonObject.string(key: String, where: String = "The file"): String? = when (val value = this[key]) {

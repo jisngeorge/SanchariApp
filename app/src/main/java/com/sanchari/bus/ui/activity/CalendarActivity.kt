@@ -22,7 +22,8 @@ import androidx.recyclerview.widget.RecyclerView
 import com.sanchari.bus.BuildConfig
 import com.sanchari.bus.R
 import com.sanchari.bus.data.manager.RecordsFormat
-import com.sanchari.bus.data.manager.RecurrenceExpander
+import com.sanchari.bus.data.manager.CalendarReminders
+import com.sanchari.bus.data.manager.RecordTemplates
 import com.sanchari.bus.data.model.CalendarDate
 import com.sanchari.bus.data.model.CalendarRecord
 import com.sanchari.bus.data.model.RecordTypes
@@ -56,7 +57,9 @@ class CalendarActivity : RecordsBaseActivity() {
 
     private data class MonthData(
         val byDate: Map<CalendarDate, List<CalendarRecord>>,
-        val vehicles: Map<String, String>
+        val vehicles: Map<String, String>,
+        val templates: List<CalendarRecord> = emptyList(),
+        val reminderWarning: Int? = null
     )
 
     private lateinit var binding: ActivityCalendarBinding
@@ -95,7 +98,8 @@ class CalendarActivity : RecordsBaseActivity() {
         }
 
         val today = CalendarDate.today()
-        selected = savedInstanceState?.getString(STATE_SELECTED)?.let(CalendarDate::parse) ?: today
+        selected = (savedInstanceState?.getString(STATE_SELECTED) ?: intent.getStringExtra(EXTRA_DATE))
+            ?.let(CalendarDate::parse) ?: today
         month = (savedInstanceState?.getString(STATE_MONTH)?.let(CalendarDate::parse) ?: selected).firstOfMonth()
 
         buildWeekdayRow()
@@ -116,11 +120,16 @@ class CalendarActivity : RecordsBaseActivity() {
                 startActivity(Intent(this, DiaryEditorActivity::class.java).putExtra(EXTRA_DATE, selected.toString()))
             }
         }
+        binding.templates.setOnClickListener { showTemplates() }
+        binding.reminderAccess.setOnClickListener {
+            if (data.reminderWarning == R.string.calendar_reminder_untimed) message(getString(R.string.calendar_reminder_untimed))
+            else ensureReminderAccess({ load() })
+        }
         renderMonth()
     }
 
-    override fun onStart() {
-        super.onStart()
+    override fun onResume() {
+        super.onResume()
         load()
     }
 
@@ -143,7 +152,7 @@ class CalendarActivity : RecordsBaseActivity() {
             val day = minOf(selected.day, CalendarDate.daysInMonth(first.year, first.month))
             selected = CalendarDate(first.year, first.month, day)
         }
-        data = MonthData(emptyMap(), data.vehicles)
+        data = data.copy(byDate = emptyMap())
         renderMonth()
         load()
     }
@@ -155,16 +164,18 @@ class CalendarActivity : RecordsBaseActivity() {
         loadJob = lifecycleScope.launch {
             try {
                 val result = readStore { store ->
-                    val byDate = HashMap<CalendarDate, MutableList<CalendarRecord>>()
-                    store.recordsBetween(from, to).forEach { record ->
-                        val dates = if (record.recurrence == null) {
-                            listOf(record.date).filter { it in from..to }
-                        } else {
-                            RecurrenceExpander.occurrences(record, from, to)
-                        }
-                        dates.forEach { byDate.getOrPut(it) { ArrayList() }.add(record) }
+                    val records = store.exportDocument(System.currentTimeMillis()).records
+                    val reminders = records.filter { !it.deleted && it.type != RecordTypes.DIARY_TEMPLATE && it.reminder != null }
+                    val active = CalendarReminders.reconcile(applicationContext, store)
+                    val warning = when {
+                        reminders.isNotEmpty() && !active -> R.string.calendar_reminders_blocked
+                        reminders.any { it.time == null && it.reminder?.time == null } -> R.string.calendar_reminder_untimed
+                        else -> null
                     }
-                    MonthData(byDate, store.subjects().associate { it.id to it.label })
+                    MonthData(
+                        store.calendarEntries(from, to).groupBy { it.date },
+                        store.subjects().associate { it.id to it.label }, store.templates(), warning
+                    )
                 }
                 if (from != month.firstOfMonth()) return@launch
                 data = result
@@ -198,6 +209,8 @@ class CalendarActivity : RecordsBaseActivity() {
     private fun renderMonth() {
         val title = SimpleDateFormat("LLLL yyyy", Locale.getDefault()).format(toCalendar(month).time)
         binding.monthTitle.text = title
+        binding.reminderAccess.visibility = if (data.reminderWarning == null) View.GONE else View.VISIBLE
+        data.reminderWarning?.let { binding.reminderAccess.setText(it) }
         val firstDayOfWeek = Calendar.getInstance().firstDayOfWeek - 1
         val leading = Math.floorMod(month.dayOfWeek() - firstDayOfWeek, 7)
         val days = CalendarDate.daysInMonth(month.year, month.month)
@@ -218,9 +231,12 @@ class CalendarActivity : RecordsBaseActivity() {
         binding.emptyDay.visibility = if (entries.isEmpty()) View.VISIBLE else View.GONE
         entries.forEach { record ->
             val item = ItemCalendarRecordBinding.inflate(layoutInflater, binding.dayEntries, false)
-            val color = typeColor(record.type)
+            val color = recordColor(record)
             item.recordStripe.setBackgroundColor(color)
-            item.recordType.text = typeLabel(record.type)
+            item.recordType.text = if (record.type == RecordTypes.DIARY || record.color != null) getString(
+                R.string.calendar_record_color, typeLabel(record.type),
+                resources.getStringArray(R.array.diary_colors)[RecordTemplates.colorIndex(record)]
+            ) else typeLabel(record.type)
             item.recordType.setTextColor(color)
             item.recordTitle.text = displayTitle(record)
             val meta = metaLine(record)
@@ -252,7 +268,8 @@ class CalendarActivity : RecordsBaseActivity() {
     private fun open(record: CalendarRecord) {
         if (!ready()) return
         if (record.type == RecordTypes.DIARY) {
-            startActivity(Intent(this, DiaryEditorActivity::class.java).putExtra(EXTRA_RECORD_ID, record.id))
+            startActivity(Intent(this, DiaryEditorActivity::class.java)
+                .putExtra(EXTRA_RECORD_ID, record.id).putExtra(EXTRA_DATE, selected.toString()))
             return
         }
         val text = listOf(
@@ -264,6 +281,19 @@ class CalendarActivity : RecordsBaseActivity() {
         ).filter { it.isNotBlank() }.joinToString("\n\n")
         AlertDialog.Builder(this).setTitle(typeLabel(record.type)).setView(selectableText(text))
             .setPositiveButton(android.R.string.ok, null).show()
+    }
+
+    private fun showTemplates() {
+        if (!ready()) return
+        val templates = data.templates
+        AlertDialog.Builder(this).setTitle(R.string.calendar_templates)
+            .setItems(templates.map(::displayTitle).toTypedArray()) { _, index ->
+                startActivity(Intent(this, DiaryEditorActivity::class.java).putExtra(EXTRA_RECORD_ID, templates[index].id))
+            }
+            .setPositiveButton(R.string.diary_template_new) { _, _ ->
+                startActivity(Intent(this, DiaryEditorActivity::class.java)
+                    .putExtra(EXTRA_TEMPLATE, true).putExtra(EXTRA_DATE, selected.toString()))
+            }.setNegativeButton(android.R.string.cancel, null).show()
     }
 
     private fun select(date: CalendarDate) {
@@ -385,11 +415,11 @@ class CalendarActivity : RecordsBaseActivity() {
             item.dayNumber.setTypeface(null, if (date == today || date == selected) Typeface.BOLD else Typeface.NORMAL)
             val size = (6 * resources.displayMetrics.density).toInt()
             val margin = (2 * resources.displayMetrics.density).toInt()
-            entries.map { it.type }.distinct().sortedBy(::typeOrder).take(MAX_DOTS).forEach { type ->
+            entries.sortedBy { it.id }.map(::recordColor).distinct().take(MAX_DOTS).forEach { color ->
                 item.dayDots.addView(View(this@CalendarActivity).apply {
                     layoutParams = LinearLayout.LayoutParams(size, size).apply { setMargins(margin, 0, margin, 0) }
                     background = ContextCompat.getDrawable(this@CalendarActivity, R.drawable.calendar_dot)?.mutate()
-                        ?.apply { setTint(typeColor(type)) }
+                        ?.apply { setTint(color) }
                 })
             }
             val label = formatDate(date, DateFormat.LONG).let { if (date == today) getString(R.string.calendar_day_today, it) else it }
@@ -402,12 +432,5 @@ class CalendarActivity : RecordsBaseActivity() {
             item.root.setOnClickListener { select(date) }
         }
 
-        private fun typeOrder(type: String): Int = when (type) {
-            RecordTypes.MAINTENANCE -> 0
-            RecordTypes.PAYMENT -> 1
-            RecordTypes.REVENUE -> 2
-            RecordTypes.DIARY -> 3
-            else -> 4
-        }
     }
 }

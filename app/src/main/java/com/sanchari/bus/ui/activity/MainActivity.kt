@@ -20,6 +20,10 @@ import com.sanchari.bus.ui.helper.BusSearchHandler
 import com.sanchari.bus.ui.helper.StopLocationHandler
 import com.sanchari.bus.data.local.DatabaseManager
 import com.sanchari.bus.data.local.LocalVersionManager
+import com.sanchari.bus.data.local.RecordsAccess
+import com.sanchari.bus.data.local.RecordsStore
+import com.sanchari.bus.data.manager.CalendarReminders
+import android.database.sqlite.SQLiteException
 import com.sanchari.bus.ui.adapter.RecentSearchAdapter
 import com.sanchari.bus.data.manager.SearchManager
 import com.sanchari.bus.ui.helper.UploadManager
@@ -30,6 +34,7 @@ import com.sanchari.bus.ui.helper.SavedContributionsDialog
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.sync.withLock
 
 class MainActivity : AppCompatActivity() {
 
@@ -119,6 +124,15 @@ class MainActivity : AppCompatActivity() {
 
         // --- Background Initialization ---
         lifecycleScope.launch(Dispatchers.IO) {
+            try {
+                RecordsAccess.mutex.withLock {
+                    RecordsStore(applicationContext).use { CalendarReminders.reconcile(applicationContext, it) }
+                }
+            } catch (_: SQLiteException) {
+                Log.e(TAG, "Could not reload calendar reminders. Open Calendar to retry.")
+            } catch (_: IllegalArgumentException) {
+                Log.e(TAG, "Could not reload calendar reminders. Open Calendar to review.")
+            }
             Log.i(TAG, "Initializing databases...")
             DatabaseManager.initializeDatabases(applicationContext)
             launch { uploadManager.retryPendingUploads() }

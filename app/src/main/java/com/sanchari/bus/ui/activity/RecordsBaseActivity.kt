@@ -1,13 +1,24 @@
 package com.sanchari.bus.ui.activity
 
+import android.Manifest
+import android.content.ActivityNotFoundException
+import android.content.Intent
 import android.database.sqlite.SQLiteException
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
 import android.view.View
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import com.sanchari.bus.R
 import com.sanchari.bus.data.local.RecordsStore
+import com.sanchari.bus.data.local.RecordsAccess
+import com.sanchari.bus.data.manager.CalendarReminders
+import com.sanchari.bus.data.manager.RecordTemplates
+import com.sanchari.bus.data.model.CalendarRecord
 import com.sanchari.bus.data.model.CalendarDate
 import com.sanchari.bus.data.model.RecordTypes
 import java.io.IOException
@@ -15,7 +26,7 @@ import java.text.DateFormat
 import java.util.Calendar
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
@@ -24,13 +35,67 @@ abstract class RecordsBaseActivity : AppCompatActivity() {
     companion object {
         const val EXTRA_RECORD_ID = "records_record_id"
         const val EXTRA_DATE = "records_date"
-        private val operationMutex = Mutex()
+        const val EXTRA_TEMPLATE = "records_template"
+        val RECORD_COLORS = intArrayOf(
+            R.color.record_blue, R.color.record_green, R.color.record_purple, R.color.record_orange,
+            R.color.record_teal, R.color.record_pink, R.color.record_indigo, R.color.record_brown
+        )
     }
 
-        /** Reads from the store on IO without marking the page busy (used for reloads that may be superseded). */
-        protected suspend fun <T> readStore(operation: (RecordsStore) -> T): T = withContext(Dispatchers.IO) {
-            operationMutex.withLock { RecordsStore(applicationContext).use(operation) }
+    private var reminderAccessAction: (() -> Unit)? = null
+    private var reminderWithoutAction: (() -> Unit)? = null
+    private val notificationPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        val action = reminderAccessAction
+        if (granted && action != null) ensureReminderAccess(action, reminderWithoutAction)
+        else message(getString(R.string.calendar_reminders_blocked))
+    }
+    private val reminderSettings = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        val action = reminderAccessAction
+        if (action != null && CalendarReminders.available(this)) action()
+        else if (action != null) message(getString(R.string.calendar_reminders_blocked))
+        reminderAccessAction = null
+        reminderWithoutAction = null
+    }
+
+    protected fun ensureReminderAccess(action: () -> Unit, withoutReminder: (() -> Unit)? = null) {
+        if (CalendarReminders.available(this)) {
+            action()
+            return
         }
+        val notifications = !CalendarReminders.notificationsAllowed(this)
+        val dialog = AlertDialog.Builder(this).setTitle(R.string.calendar_reminder_access)
+            .setMessage(if (notifications) R.string.calendar_notification_access else R.string.calendar_alarm_access)
+            .setNegativeButton(android.R.string.cancel, null)
+            .setPositiveButton(R.string.calendar_allow_reminders) { _, _ ->
+                reminderAccessAction = action
+                reminderWithoutAction = withoutReminder
+                val access = getSharedPreferences("CalendarReminderAccess", MODE_PRIVATE)
+                if (notifications && Build.VERSION.SDK_INT >= 33 &&
+                    checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED &&
+                    (!access.getBoolean("notifications_requested", false) ||
+                        shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS))) {
+                    access.edit().putBoolean("notifications_requested", true).apply()
+                    notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                } else {
+                    val intent = if (notifications && Build.VERSION.SDK_INT >= 26) Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                        .putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+                    else if (notifications) Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))
+                    else Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:$packageName"))
+                    try {
+                        reminderSettings.launch(intent)
+                    } catch (_: ActivityNotFoundException) {
+                        message(getString(R.string.calendar_reminder_settings_missing))
+                    }
+                }
+            }
+        if (withoutReminder != null) dialog.setNeutralButton(R.string.calendar_save_without_reminder) { _, _ -> withoutReminder() }
+        dialog.show()
+    }
+
+    /** Reads from the store on IO without marking the page busy (used for reloads that may be superseded). */
+    protected suspend fun <T> readStore(operation: (RecordsStore) -> T): T = withContext(Dispatchers.IO) {
+        RecordsAccess.mutex.withLock { RecordsStore(applicationContext).use(operation) }
+    }
 
     protected var busy = false
         private set
@@ -50,8 +115,14 @@ abstract class RecordsBaseActivity : AppCompatActivity() {
         setBusy(true)
         lifecycleScope.launch {
             val error: String? = try {
-                val result = withContext(Dispatchers.IO) {
-                    operationMutex.withLock { RecordsStore(applicationContext).use { operation(it) } }
+                val result = withContext(Dispatchers.IO + NonCancellable) {
+                    RecordsAccess.mutex.withLock {
+                        RecordsStore(applicationContext).use { store ->
+                            operation(store).also {
+                                if (store.changed) CalendarReminders.reconcile(applicationContext, store)
+                            }
+                        }
+                    }
                 }
                 setBusy(false)
                 success(result)
@@ -103,6 +174,11 @@ abstract class RecordsBaseActivity : AppCompatActivity() {
             else -> R.color.record_other
         }
     )
+
+    protected fun recordColor(record: CalendarRecord): Int =
+        if (record.type == RecordTypes.DIARY || record.type == RecordTypes.DIARY_TEMPLATE || record.color != null) {
+            ContextCompat.getColor(this, RECORD_COLORS[RecordTemplates.colorIndex(record)])
+        } else typeColor(record.type)
 
     protected fun toCalendar(date: CalendarDate): Calendar = Calendar.getInstance().apply {
         clear()

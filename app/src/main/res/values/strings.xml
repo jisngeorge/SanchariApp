@@ -366,6 +366,7 @@
     <string name="calendar_day_today">Today, %1$s</string>
     <string name="calendar_record_read_only">This entry was imported. It can be viewed here; editing for this type is not available yet.</string>
     <string name="calendar_untitled">Untitled</string>
+    <string name="calendar_record_color">%1$s · %2$s</string>
     <string name="record_type_diary">Diary</string>
     <string name="record_type_maintenance">Maintenance</string>
     <string name="record_type_revenue">Revenue</string>
@@ -374,9 +375,9 @@
     <string name="diary_edit_title">Edit note</string>
     <string name="diary_delete">Delete note</string>
     <string name="diary_delete_title">Delete this note?</string>
-    <string name="diary_delete_message">The note will be removed from the calendar. If it repeats, every occurrence is removed.</string>
+    <string name="diary_delete_message">Only this day’s note will be removed. Other days and the template are unchanged.</string>
     <string name="diary_delete_confirm">Delete</string>
-    <string name="diary_series_notice">This note repeats. Changes apply to every occurrence.</string>
+    <string name="diary_series_notice">You are editing only this day. Other days and the template are unchanged.</string>
     <string name="diary_date">Date: %1$s</string>
     <string name="diary_time">Time: %1$s</string>
     <string name="diary_no_time">Add time (optional)</string>
@@ -385,8 +386,8 @@
     <string name="diary_notes_hint">Notes</string>
     <string name="diary_tags_hint">Tags (comma separated, optional)</string>
     <string name="diary_vehicle_hint">Vehicle (optional)</string>
-    <string name="diary_repeat_heading">Repeat</string>
-    <string name="diary_repeat_hint">Repeats</string>
+    <string name="diary_repeat_heading">Repeat from a template</string>
+    <string name="diary_repeat_hint">Create entries</string>
     <string name="diary_repeat_none">Does not repeat</string>
     <string name="diary_repeat_daily">Every day</string>
     <string name="diary_repeat_weekly">Every week</string>
@@ -394,7 +395,7 @@
     <string name="diary_repeat_yearly">Every year</string>
     <string name="diary_repeat_custom">Custom (from imported file)</string>
     <string name="diary_until">Until: %1$s</string>
-    <string name="diary_no_until">Repeat until (optional)</string>
+    <string name="diary_no_until">Choose Repeat until date (required)</string>
     <string name="diary_clear_until">Clear end date</string>
     <string name="diary_until_before_date">The end date must be on or after the note date.</string>
     <string name="diary_save">Save note</string>
@@ -406,4 +407,35 @@
     <string name="diary_discard_message">Your unsaved changes to this note will be lost.</string>
     <string name="diary_discard">Discard</string>
     <string name="diary_keep_editing">Keep editing</string>
+    <string name="calendar_templates">Templates</string>
+    <string name="diary_template_new">Create template</string>
+    <string name="diary_template_edit">Edit template</string>
+    <string name="diary_template_save">Save template and create entries</string>
+    <string name="diary_template_saved">Template saved; missing dated entries created</string>
+    <string name="diary_template_help">Repeating creates a template with independent notes through the end date. Edit or delete any day without changing the others.</string>
+    <string name="diary_template_edit_help">Saving creates only missing dates. Existing or deleted daily notes are never overwritten, even if you change the template or shorten its date range.</string>
+    <string name="diary_template_repeat_required">Choose how often the template repeats.</string>
+    <string name="diary_until_required">Choose a Repeat until date.</string>
+    <string name="diary_template_delete_title">Delete this template?</string>
+    <string name="diary_template_delete_message">Already created daily notes will remain. Remove individual notes from their dates.</string>
+    <string name="diary_color">Calendar dot colour</string>
+    <string-array name="diary_colors">
+        <item>Blue</item><item>Green</item><item>Purple</item><item>Orange</item>
+        <item>Teal</item><item>Pink</item><item>Indigo</item><item>Brown</item>
+    </string-array>
+    <string name="diary_reminder">Remind me</string>
+    <string name="diary_reminder_time">Choose reminder time (required)</string>
+    <string name="diary_reminder_at">Reminder: %1$s</string>
+    <string name="diary_reminder_note_time">Reminder at note time: %1$s</string>
+    <string name="diary_reminder_before">Remind %1$d min before %2$s</string>
+    <string name="diary_reminder_time_required">Choose a note time or a reminder time, or untick Remind me.</string>
+    <string name="calendar_reminder_channel">Calendar reminders</string>
+    <string name="calendar_reminder_access">Enable reminders</string>
+    <string name="calendar_notification_access">Allow calendar notifications to receive reminders with sound. Your notes stay on this device.</string>
+    <string name="calendar_alarm_access">Allow Alarms &amp; reminders access so Sanchari can notify you at the chosen time. This does not open a full-screen alarm.</string>
+    <string name="calendar_allow_reminders">Allow reminders</string>
+    <string name="calendar_save_without_reminder">Save without reminders</string>
+    <string name="calendar_reminders_blocked">Reminders are blocked. Tap to enable notifications and alarms.</string>
+    <string name="calendar_reminder_settings_missing">Reminder settings are unavailable on this device. Enable notifications and Alarms &amp; reminders from Android app settings.</string>
+    <string name="calendar_reminder_untimed">Some imported reminders have no time and cannot notify you. Edit these notes and choose a time.</string>
 </resources>

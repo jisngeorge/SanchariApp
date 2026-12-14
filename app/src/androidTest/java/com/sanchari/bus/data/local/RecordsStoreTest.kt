@@ -3,6 +3,7 @@ package com.sanchari.bus.data.local
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.sanchari.bus.data.manager.RecordsFormat
+import com.sanchari.bus.data.manager.RecordTemplates
 import com.sanchari.bus.data.model.CalendarDate
 import com.sanchari.bus.data.model.CalendarRecord
 import com.sanchari.bus.data.model.RecordTypes
@@ -91,5 +92,86 @@ class RecordsStoreTest {
             context.deleteDatabase(other)
         }
         RecordsStore(context, name).use { assertNull(it.getRecord("missing")) }
+    }
+
+    @Test
+    fun templateResavesPreserveIndividualEditsDeletionsAndColoursAcrossImport() {
+        val from = CalendarDate(2026, 3, 1)
+        val to = CalendarDate(2026, 3, 3)
+        val template = note("template", from.toString()).copy(
+            type = RecordTypes.DIARY_TEMPLATE, color = 4,
+            recurrence = Recurrence(RecurrenceFrequency.DAILY, until = to)
+        )
+        val exported = RecordsStore(context, name).use { store ->
+            store.saveDiary(template, null, 2_000)
+            assertEquals(1, store.templates().size)
+            assertEquals(3, store.calendarEntries(from, to).size)
+            val days = RecordTemplates.entries(template)
+            store.saveDiary(days[0].copy(notes = "Only this day", color = 2, updatedAt = 3_000), null, 3_000)
+            store.deleteRecord(days[1].id, 4_000)
+            store.saveDiary(template.copy(notes = "Changed template", updatedAt = 5_000), null, 5_000)
+            assertEquals("Only this day", store.getRecord(days[0].id)!!.notes)
+            assertEquals(2, store.getRecord(days[0].id)!!.color)
+            assertTrue(store.getRecord(days[1].id)!!.deleted)
+            assertEquals("", store.getRecord(days[2].id)!!.notes)
+            assertEquals(2, store.calendarEntries(from, to).size)
+            RecordsFormat.serialize(store.exportDocument(6_000))
+        }
+        RecordsStore(context, name).use { store ->
+            store.import(RecordsFormat.parse(exported))
+            assertEquals(2, store.calendarEntries(from, to).size)
+            assertEquals(4, store.exportDocument(7_000).records.size)
+        }
+    }
+
+    @Test
+    fun legacyRepeatingNoteSupportsOneDayDeletionAndMovedOverrides() {
+        RecordsStore(context, name).use { store ->
+            val from = CalendarDate(2026, 3, 1)
+            val parent = note("legacy", from.toString(), recurrence = Recurrence(RecurrenceFrequency.DAILY))
+            store.saveRecord(parent)
+            val child = parent.copy(
+                id = "day", recurrence = null, templateId = parent.id, templateDate = from,
+                date = from.plusDays(2), title = "Moved"
+            )
+            store.saveRecord(child)
+            assertEquals(0, store.calendarEntries(from, from).size)
+            assertEquals(2, store.calendarEntries(from.plusDays(2), from.plusDays(2)).size)
+            store.deleteRecord(child.id, 5_000)
+            assertEquals(0, store.calendarEntries(from, from).size)
+            assertEquals(1, store.calendarEntries(from.plusDays(2), from.plusDays(2)).size)
+        }
+    }
+
+    @Test
+    fun migrationFromVersionOnePreservesRecordsAndAddsOverrideIndexes() {
+        android.database.sqlite.SQLiteDatabase.openOrCreateDatabase(context.getDatabasePath(name), null).use { db ->
+            db.execSQL("CREATE TABLE records (id TEXT PRIMARY KEY NOT NULL, type TEXT NOT NULL, date TEXT NOT NULL, repeating INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL, deleted INTEGER NOT NULL DEFAULT 0, json TEXT NOT NULL)")
+            db.execSQL("CREATE TABLE subjects (id TEXT PRIMARY KEY NOT NULL, kind TEXT NOT NULL, label TEXT NOT NULL, updated_at INTEGER NOT NULL, deleted INTEGER NOT NULL DEFAULT 0, json TEXT NOT NULL)")
+            val record = note("old", "2026-03-05")
+            db.execSQL("INSERT INTO records VALUES (?,?,?,?,?,?,?)", arrayOf(record.id, record.type, record.date.toString(), 0, record.updatedAt, 0, RecordsFormat.recordToString(record)))
+            db.version = 1
+        }
+        RecordsStore(context, name).use { store ->
+            assertEquals("Note old", store.getRecord("old")!!.title)
+            store.saveRecord(note("child", "2026-03-06").copy(templateId = "old", templateDate = CalendarDate(2026, 3, 5)))
+            assertEquals(2, store.readableDatabase.version)
+            assertEquals(2, store.calendarEntries(CalendarDate(2026, 3, 5), CalendarDate(2026, 3, 6)).size)
+        }
+    }
+
+    @Test
+    fun invalidTemplateSaveRollsBackTheWholeTransaction() {
+        RecordsStore(context, name).use { store ->
+            try {
+                store.saveDiary(note("bad", "2026-03-01").copy(
+                    type = RecordTypes.DIARY_TEMPLATE, recurrence = Recurrence(RecurrenceFrequency.DAILY)
+                ), "New vehicle", 1_000)
+                throw AssertionError("Expected missing end date to fail")
+            } catch (_: IllegalArgumentException) {
+                assertNull(store.getRecord("bad"))
+                assertTrue(store.subjects().isEmpty())
+            }
+        }
     }
 }

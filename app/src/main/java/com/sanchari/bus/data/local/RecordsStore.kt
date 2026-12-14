@@ -4,15 +4,19 @@ import android.content.ContentValues
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
+import com.sanchari.bus.BuildConfig
 import com.sanchari.bus.data.manager.RecordStamp
 import com.sanchari.bus.data.manager.RecordsFormat
 import com.sanchari.bus.data.manager.RecordsMerge
 import com.sanchari.bus.data.manager.RecordsMergeSummary
+import com.sanchari.bus.data.manager.RecordTemplates
+import com.sanchari.bus.data.manager.RecurrenceExpander
 import com.sanchari.bus.data.model.CalendarDate
 import com.sanchari.bus.data.model.CalendarRecord
 import com.sanchari.bus.data.model.RecordSubject
 import com.sanchari.bus.data.model.RecordsDocument
 import com.sanchari.bus.data.model.SubjectKinds
+import com.sanchari.bus.data.model.RecordTypes
 import java.util.UUID
 import kotlinx.serialization.json.JsonObject
 
@@ -22,10 +26,13 @@ import kotlinx.serialization.json.JsonObject
  * `sanchari-records` JSON so unknown fields survive. Call from an IO dispatcher.
  */
 class RecordsStore(context: Context, databaseName: String = DATABASE_NAME) :
-    SQLiteOpenHelper(context, databaseName, null, 1) {
+    SQLiteOpenHelper(context, databaseName, null, 2) {
     companion object {
         const val DATABASE_NAME = "UserRecords.db"
     }
+
+    var changed = false
+        private set
 
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(
@@ -46,14 +53,64 @@ class RecordsStore(context: Context, databaseName: String = DATABASE_NAME) :
                 repeating INTEGER NOT NULL DEFAULT 0,
                 updated_at INTEGER NOT NULL,
                 deleted INTEGER NOT NULL DEFAULT 0,
+                template_id TEXT,
+                template_date TEXT,
                 json TEXT NOT NULL
             )""".trimIndent()
         )
         db.execSQL("CREATE INDEX records_date ON records(deleted, date)")
         db.execSQL("CREATE INDEX records_repeating ON records(deleted, repeating, date)")
+        db.execSQL("CREATE INDEX records_template_date ON records(template_date, template_id)")
     }
 
-    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) = Unit
+    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
+        if (oldVersion < 2) {
+            db.execSQL("ALTER TABLE records ADD COLUMN template_id TEXT")
+            db.execSQL("ALTER TABLE records ADD COLUMN template_date TEXT")
+            db.execSQL("CREATE INDEX records_template_date ON records(template_date, template_id)")
+        }
+    }
+
+    /** Includes tombstones and moved overrides so a legacy repeat never reappears underneath them. */
+    fun calendarEntries(from: CalendarDate, to: CalendarDate): List<CalendarRecord> {
+        val overridden = readableDatabase.query(
+            "records", arrayOf("template_id", "template_date"), "template_date BETWEEN ? AND ?",
+            arrayOf(from.toString(), to.toString()), null, null, null
+        ).use { cursor ->
+            buildSet { while (cursor.moveToNext()) add(cursor.getString(0) to cursor.getString(1)) }
+        }
+        return recordsBetween(from, to).filter { it.type != RecordTypes.DIARY_TEMPLATE }.flatMap { record ->
+            RecurrenceExpander.occurrences(record, from, to)
+                .filter { record.recurrence == null || (record.id to it.toString()) !in overridden }
+                .map { record.copy(date = it) }
+        }
+    }
+
+    fun templates(): List<CalendarRecord> = readableDatabase.query(
+        "records", arrayOf("json"), "deleted = 0 AND type = ?", arrayOf(RecordTypes.DIARY_TEMPLATE),
+        null, null, "date, id"
+    ).use { cursor ->
+        buildList { while (cursor.moveToNext()) add(RecordsFormat.recordFromString(cursor.getString(0))) }
+    }
+
+    /** Template saves add only missing days. Existing notes and tombstones are never overwritten. */
+    fun saveDiary(record: CalendarRecord, vehicleLabel: String?, now: Long) {
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            val saved = if (vehicleLabel == null) record.also { writeRecord(db, it) }
+                else saveRecordWithVehicle(record, vehicleLabel, now)
+            if (saved.type == RecordTypes.DIARY_TEMPLATE) {
+                RecordTemplates.entries(saved).forEach { day ->
+                    if (getRecord(day.id) == null) writeRecord(db, day)
+                }
+            }
+            checkExportLimits(now)
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
+    }
 
     /** Live records whose own date, or any repeat, may fall within [from]..[to]. */
     fun recordsBetween(from: CalendarDate, to: CalendarDate): List<CalendarRecord> =
@@ -138,10 +195,20 @@ class RecordsStore(context: Context, databaseName: String = DATABASE_NAME) :
             val plan = RecordsMerge.plan(document, stamps("records"), stamps("subjects"))
             plan.subjects.forEach { writeSubject(db, it) }
             plan.records.forEach { writeRecord(db, it) }
+            checkExportLimits(System.currentTimeMillis())
             db.setTransactionSuccessful()
             return plan.summary
         } finally {
             db.endTransaction()
+        }
+    }
+
+    private fun checkExportLimits(now: Long) {
+        val document = exportDocument(now)
+        require(document.records.size <= RecordsFormat.MAX_RECORDS) { "There are too many records. Use a shorter repeat range." }
+        require(document.subjects.size <= RecordsFormat.MAX_SUBJECTS) { "There are too many vehicles." }
+        require(RecordsFormat.serialize(document, BuildConfig.VERSION_CODE).toByteArray(Charsets.UTF_8).size <= RecordsFormat.MAX_BYTES) {
+            "The records exceed the 5 MB file limit. Use a shorter repeat range or less note text."
         }
     }
 
@@ -158,9 +225,12 @@ class RecordsStore(context: Context, databaseName: String = DATABASE_NAME) :
             put("repeating", if (record.recurrence != null) 1 else 0)
             put("updated_at", record.updatedAt)
             put("deleted", if (record.deleted) 1 else 0)
+            put("template_id", record.templateId)
+            put("template_date", record.templateDate?.toString())
             put("json", RecordsFormat.recordToString(record))
         }
-        db.insertWithOnConflict("records", null, values, SQLiteDatabase.CONFLICT_REPLACE)
+        check(db.insertWithOnConflict("records", null, values, SQLiteDatabase.CONFLICT_REPLACE) != -1L)
+        changed = true
     }
 
     private fun writeSubject(db: SQLiteDatabase, subject: RecordSubject) {
@@ -172,6 +242,7 @@ class RecordsStore(context: Context, databaseName: String = DATABASE_NAME) :
             put("deleted", if (subject.deleted) 1 else 0)
             put("json", RecordsFormat.subjectToString(subject))
         }
-        db.insertWithOnConflict("subjects", null, values, SQLiteDatabase.CONFLICT_REPLACE)
+        check(db.insertWithOnConflict("subjects", null, values, SQLiteDatabase.CONFLICT_REPLACE) != -1L)
+        changed = true
     }
 }

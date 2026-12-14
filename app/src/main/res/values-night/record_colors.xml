@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="record_blue">#90CAF9</color>
+    <color name="record_green">#A5D6A7</color>
+    <color name="record_purple">#CE93D8</color>
+    <color name="record_orange">#FFCC80</color>
+    <color name="record_teal">#80CBC4</color>
+    <color name="record_pink">#F48FB1</color>
+    <color name="record_indigo">#9FA8DA</color>
+    <color name="record_brown">#BCAAA4</color>
+</resources>

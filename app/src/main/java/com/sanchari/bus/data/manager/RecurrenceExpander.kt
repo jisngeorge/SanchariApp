@@ -21,7 +21,8 @@ object RecurrenceExpander {
         start: CalendarDate,
         recurrence: Recurrence?,
         from: CalendarDate,
-        to: CalendarDate
+        to: CalendarDate,
+        limit: Int = MAX_OCCURRENCES
     ): List<CalendarDate> {
         if (to < from) return emptyList()
         if (recurrence == null) return if (start in from..to) listOf(start) else emptyList()
@@ -37,7 +38,7 @@ object RecurrenceExpander {
         }.coerceAtLeast(0)
         val result = ArrayList<CalendarDate>()
         var index = firstIndex
-        while (index <= maxIndex && result.size < MAX_OCCURRENCES) {
+        while (index <= maxIndex && result.size < limit) {
             val date = nth(start, recurrence.frequency, interval, index) ?: break
             if (date > last) break
             if (date >= from) result += date

@@ -93,6 +93,39 @@
                     </LinearLayout>
 
                     <com.google.android.material.textfield.TextInputLayout
+                        android:id="@+id/colorLayout"
+                        style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:hint="@string/diary_color">
+
+                        <com.google.android.material.textfield.MaterialAutoCompleteTextView
+                            android:id="@+id/colorInput"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:inputType="none"
+                            android:minHeight="56dp"
+                            android:padding="16dp"
+                            android:textSize="16sp" />
+                    </com.google.android.material.textfield.TextInputLayout>
+
+                    <com.google.android.material.checkbox.MaterialCheckBox
+                        android:id="@+id/reminderEnabled"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:checked="true"
+                        android:minHeight="48dp"
+                        android:text="@string/diary_reminder" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/reminderTimeButton"
+                        style="@style/Widget.Sanchari.Button.HomeSecondary"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/diary_reminder_time" />
+
+                    <com.google.android.material.textfield.TextInputLayout
                         android:id="@+id/titleLayout"
                         style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
                         android:layout_width="match_parent"
@@ -170,10 +203,20 @@
             </com.google.android.material.card.MaterialCardView>
 
             <TextView
+                android:id="@+id/repeatHeading"
                 style="@style/SettingsHeading"
                 android:text="@string/diary_repeat_heading" />
 
+            <TextView
+                android:id="@+id/templateHelp"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="8dp"
+                android:text="@string/diary_template_help"
+                android:textAppearance="?attr/textAppearanceBody2" />
+
             <com.google.android.material.card.MaterialCardView
+                android:id="@+id/repeatCard"
                 style="@style/SettingsCard"
                 android:layout_marginBottom="16dp">
 

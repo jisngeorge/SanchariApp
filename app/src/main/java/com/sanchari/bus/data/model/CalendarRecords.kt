@@ -105,12 +105,13 @@ data class Recurrence(
     val count: Int? = null
 )
 
-/** Stored and round-tripped; reminder notifications are not delivered yet. */
-data class Reminder(val minutesBefore: Int)
+/** An optional separate wall-clock time is used for all-day notes. */
+data class Reminder(val minutesBefore: Int, val time: String? = null)
 
 /** Known record types. Other valid type strings are kept and shown as generic entries. */
 object RecordTypes {
     const val DIARY = "diary"
+    const val DIARY_TEMPLATE = "diary_template"
     const val MAINTENANCE = "maintenance"
     const val REVENUE = "revenue"
     const val PAYMENT = "payment"
@@ -150,7 +151,10 @@ data class CalendarRecord(
     val createdAt: Long,
     val updatedAt: Long,
     val deleted: Boolean = false,
-    val extras: JsonObject = JsonObject(emptyMap())
+    val extras: JsonObject = JsonObject(emptyMap()),
+    val color: Int? = null,
+    val templateId: String? = null,
+    val templateDate: CalendarDate? = null
 )
 
 data class RecordsDocument(

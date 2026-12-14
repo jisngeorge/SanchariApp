@@ -77,7 +77,7 @@ class RecordsFormatTest {
         fun bad(json: String) = assertThrows(IllegalArgumentException::class.java) { RecordsFormat.parse(json) }
         bad("not json")
         bad("""{"format":"other","formatVersion":1}""")
-        bad("""{"format":"sanchari-records","formatVersion":2}""")
+        bad("""{"format":"sanchari-records","formatVersion":3}""")
         bad("""{"format":"sanchari-records","formatVersion":"1"}""")
         bad("""{"format":"sanchari-records","formatVersion":1,"records":[{"type":"diary","date":"2026-02-30"}]}""")
         bad("""{"format":"sanchari-records","formatVersion":1,"records":[{"type":"Diary","date":"2026-02-01"}]}""")
