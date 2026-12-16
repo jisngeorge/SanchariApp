@@ -51,6 +51,20 @@ class StopMapActionsTest {
     private val stops = listOf(first, second, destination)
 
     @Test
+    fun stopAlertShortcutUsesChosenPhysicalStopAndLeavesMapActionsIntact() = fixture { scenario, intents ->
+        var selected: StopLocation? = null
+        scenario.onActivity { actions(it).showStopOptions("Same", listOf(1, 2)) { stop -> selected = stop } }
+        onData(anything()).inRoot(isDialog()).atPosition(1).perform(click())
+        onView(withText(R.string.stop_open_map)).inRoot(isDialog()).check(matches(isDisplayed()))
+        onView(withText(R.string.stop_show_coordinates)).inRoot(isDialog()).check(matches(isDisplayed()))
+        onData(anything()).inRoot(isDialog()).atPosition(2).perform(click())
+        scenario.onActivity {
+            assertEquals(second, selected)
+            assertTrue(intents.isEmpty())
+        }
+    }
+
+    @Test
     fun detailsActivityStopRowOpensCoordinatePopupAndClosesItOnPause() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         runBlocking { DatabaseManager.initializeDatabases(context) }

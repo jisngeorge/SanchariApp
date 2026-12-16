@@ -10,6 +10,11 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-feature android:name="android.hardware.location" android:required="false" />
     <uses-feature android:name="android.hardware.location.gps" android:required="false" />
     <uses-feature android:name="android.hardware.location.network" android:required="false" />
@@ -24,6 +29,19 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.SanchariApp"
         tools:targetApi="31">
+
+        <service
+            android:name=".service.StopAlertService"
+            android:exported="false"
+            android:foregroundServiceType="location|mediaPlayback"
+            android:stopWithTask="false" />
+        <receiver android:name=".service.StopAlertActionReceiver" android:exported="false" />
+        <activity
+            android:name=".ui.activity.StopAlertActivity"
+            android:exported="false"
+            android:label="@string/stop_alert_title"
+            android:parentActivityName=".ui.activity.MainActivity"
+            android:theme="@style/Theme.SanchariApp.NoActionBar" />
 
         <receiver
             android:name=".data.manager.CalendarReminderReceiver"

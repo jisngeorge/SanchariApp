@@ -25,7 +25,7 @@ flows. Do not infer backend approval rules or spreadsheet layout from the client
 - Kotlin serialization for configuration/version models; `org.json` for contribution payloads.
 - Gradle Kotlin DSL and version catalog in `gradle\libs.versions.toml`.
   Current versions: Gradle 8.13, AGP 8.13.2, Kotlin 2.0.21.
-- Android minimum SDK 24; compile SDK 36, target SDK 37; Java/Kotlin compilation target 11.
+- Android minimum SDK 24; compile SDK 37, target SDK 37; Java/Kotlin compilation target 11.
   Android Studio selects Temurin JDK 21 to run Gradle. Use a full JDK 21 for
   command-line builds as well; the compilation target remains 11.
 
@@ -102,9 +102,49 @@ timetable-version changes. Tickers/loads cancel on pause. Event identities
 retain service/stand/route-row IDs and event kind for later expansion, but no
 manual arrived/left state, background service, audio or remote data is added.
 
+Stop Alert (`StopAlertActivity`) is a single-destination reminder opened from the
+shared drawer or the bus-detail stop row's Set stop alert action. It supports an
+exact physical timetable stop or manual `latitude, longitude`, with an editable
+finite-positive radius defaulting to 5 km. Duplicate stop names retain IDs and
+coordinates. Stops are re-read under the snapshot lock before arming; changed
+selections are rejected, never substituted. Armed destinations are frozen.
+`StopAlertService` uses native GPS/network listeners in an explicitly started
+location foreground service, continuing when backgrounded or screen-locked, with
+Stop/Dismiss notification actions. No Google SDK, background-location permission,
+exact alarm, full-screen activity, automatic restart or backend is involved.
+Only one alert is active; changing destination/radius requires stopping it.
+Setup checks device location, effective location permission and app/feature
+notifications. Start alert is disabled until ready; Enable access requests
+permissions or opens settings, never automatically arming after access is granted.
+The service rechecks access before and after asynchronous startup validation.
+`StopAlertEvaluator` accepts fresh monotonic fixes at most 30 seconds old, with
+accuracy no worse than min(500 m, radius/2), and triggers once at distance <= radius,
+including the first fix already inside. Location requests start at one minute;
+`StopAlertSampling` uses the latest distance outside the configured alert radius:
+over 20 km = 2 min, over 5 km = 1 min, over 1 km = 30 sec, otherwise 15 sec.
+The page shows the requested interval with brief guidance. The service's five-second
+watchdog checks access/status, not a new location. Stale/degraded status waits for
+max(60 sec, requested interval + 30 sec), avoiding warnings between normal requests.
+Newly delivered fixes still require age <= 30 sec. Distance is straight-line and
+never proof of arrival.
+On trigger, location listeners stop and the service transitions to media playback:
+default alarm sound and vibration repeat until Dismiss or a five-minute timeout.
+Audio failure is visible; volume, DND and output routing remain user-controlled.
+The optional three-second test stops on leaving the page; only the service owns
+armed output. The ringing wake lock is bounded; no activity keeps the screen on.
+Stop/Dismiss, timeout and teardown clean up resources. Notification actions carry
+session IDs and private lock-screen content hides the destination. Only the last
+destination/radius/outcome is stored atomically in `noBackupFilesDir`; device fixes,
+travel history and contacts are never saved, logged or uploaded. A persisted active
+session in a new process means Interrupted, never Monitoring. Process death, reboot,
+force-stop, app replacement and recreation during unfinished permission/start setup
+require an explicit Start action. Before release, check physical-device GPS,
+locked-screen/idle delivery, battery restrictions, vibration, DND and audio routing.
+It is assistance, not a guaranteed wake-up/safety alarm.
+
 Seat Management is an offline single-device conductor proof of concept, opened
-from the home drawer. Its JSON file format and user workflow are documented in
-`docs\seat-management.md`; it is not connected to a live booking system and has
+from the home drawer. `SeatImport` defines its supported booking file format.
+It is not connected to a live booking system and has
 not yet been validated with a conductor. `SeatJourney`/`SeatAvailability` hold
 segment and occupancy rules; `SeatImport` validates files, while
 `SeatJourneyImporter`/`SeatJourneyStore` handle snapshot import and persistence.
@@ -168,7 +208,7 @@ Records live in the app-private `UserRecords.db` (`RecordsStore`, schema v2,
 separate from `UserDatabase.db`), excluded from backups and device transfer, and
 are never uploaded or logged. Entries are stored as their file-format JSON so
 unknown fields survive. `RecordsFormat` defines the strict versioned
-`sanchari-records` JSON file (exports v2, imports v1/v2) specified in `docs\calendar-records.md`;
+`sanchari-records` JSON file (exports v2, imports v1/v2);
 `RecordsMerge` merges imports by ID (strictly newer `updatedAt` wins, tombstones
 for deletions) after a counts preview; `RecurrenceExpander` expands repeats for the
 visible month without drift. Only Import/export (system file pickers) are in the
@@ -252,9 +292,9 @@ history icon and still opens both drafts and submission history.
 The full-width blue home header has a centered white app title and a white
 menu button. The menu opens a modal drawer with a blue (`brand_header`) body and
 a white header showing the Sanchari icon and title. Every item has a white icon:
-Bus Search (home icon), Bus Stand Mode, Seat Management, Calendar, Check DB updates,
+Bus Search (home icon), Bus Stand Mode, Stop Alert, Seat Management, Calendar, Check DB updates,
 Settings, Share, and Message admin. `AppNavigation` shares this drawer across
-Bus Search, Bus Stand Mode, Seat Management, Calendar and Settings. Switching feature
+Bus Search, Bus Stand Mode, Stop Alert, Seat Management, Calendar and Settings. Switching feature
 pages replaces the previous feature page rather than stacking them; choosing
 Bus Search or pressing Back from a feature root returns to the existing home
 page (or creates it if absent). Back closes an open drawer first. Detail/editor

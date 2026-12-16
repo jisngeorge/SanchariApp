@@ -31,7 +31,7 @@ class StopMapActions(
     private var job: Job? = null
     private var chooser: AlertDialog? = null
 
-    fun showStopOptions(name: String, stopIds: List<Int>) {
+    fun showStopOptions(name: String, stopIds: List<Int>, onStopAlert: ((StopLocation) -> Unit)? = null) {
         cancel()
         job = activity.lifecycleScope.launch {
             try {
@@ -45,17 +45,17 @@ class StopMapActions(
                 }
                 val locations = candidates.filterNotNull()
                 val stop = locations.singleOrNull() ?: choose(name, locations) ?: return@launch
-                val action = chooseStopAction(stop.name) ?: return@launch
+                val action = chooseStopAction(stop.name, onStopAlert != null) ?: return@launch
                 val fresh = loadStop(stop.stopId)
                 currentCoroutineContext().ensureActive()
                 if (fresh == null || fresh != stop) {
                     Toast.makeText(activity, R.string.location_selection_changed, Toast.LENGTH_LONG).show()
                     return@launch
                 }
-                if (action == 0) {
-                    MapNavigationHelper.showStop(activity, fresh.point)
-                } else {
-                    showCoordinates(fresh)
+                when (action) {
+                    0 -> MapNavigationHelper.showStop(activity, fresh.point)
+                    1 -> showCoordinates(fresh)
+                    2 -> onStopAlert?.invoke(fresh)
                 }
             } catch (e: SQLiteException) {
                 showLookupError(e)
@@ -63,12 +63,15 @@ class StopMapActions(
         }
     }
 
-    private suspend fun chooseStopAction(name: String): Int? =
+    private suspend fun chooseStopAction(name: String, includeStopAlert: Boolean): Int? =
         suspendCancellableCoroutine { continuation ->
             val dialog = AlertDialog.Builder(activity)
                 .setTitle(name)
-                .setItems(arrayOf(activity.getString(R.string.stop_open_map),
-                    activity.getString(R.string.stop_show_coordinates))) { _, index ->
+                .setItems(buildList {
+                    add(activity.getString(R.string.stop_open_map))
+                    add(activity.getString(R.string.stop_show_coordinates))
+                    if (includeStopAlert) add(activity.getString(R.string.stop_alert_shortcut))
+                }.toTypedArray()) { _, index ->
                     if (continuation.isActive) continuation.resume(index)
                 }
                 .setNegativeButton(android.R.string.cancel, null)

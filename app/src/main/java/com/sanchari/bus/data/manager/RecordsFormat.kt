@@ -23,8 +23,8 @@ import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.intOrNull
 
 /**
- * Reads and writes the `sanchari-records` file format documented in
- * `docs\calendar-records.md`. Pure and strict: any invalid entry rejects the
+ * Reads and writes the `sanchari-records` file format.
+ * Pure and strict: any invalid entry rejects the
  * whole file with an [IllegalArgumentException] describing where it is.
  */
 object RecordsFormat {

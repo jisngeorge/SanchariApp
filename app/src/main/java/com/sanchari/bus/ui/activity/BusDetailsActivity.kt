@@ -110,7 +110,9 @@ class BusDetailsActivity : AppCompatActivity() {
     private fun setupRecyclerViews() {
         // Bus Stops Adapter
         busStopAdapter = BusStopAdapter(emptyList()) { stop ->
-            stopMapActions.showStopOptions(stop.locationName, stop.stopIds)
+            stopMapActions.showStopOptions(stop.locationName, stop.stopIds) { selected ->
+                startActivity(StopAlertActivity.newIntent(this, selected))
+            }
         }
         binding.recyclerViewBusStops.apply {
             layoutManager = LinearLayoutManager(this@BusDetailsActivity)
