@@ -11,6 +11,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.IntentCompat
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
+import com.sanchari.bus.R
 import com.sanchari.bus.data.model.BusService
 import com.sanchari.bus.ui.adapter.BusStopAdapter
 import com.sanchari.bus.ui.helper.BusSubmissionHandler
@@ -66,7 +67,7 @@ class BusDetailsActivity : AppCompatActivity() {
         busService = IntentCompat.getParcelableExtra(intent, EXTRA_BUS_SERVICE, BusService::class.java)
 
         if (busService == null) {
-            Toast.makeText(this, "Error: Bus details not found.", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, R.string.toast_bus_details_missing, Toast.LENGTH_LONG).show()
             finish()
             return
         }

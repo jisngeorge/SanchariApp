@@ -130,7 +130,7 @@ class RouteAnalysisController(
                 refresh()
                 binding.textRouteAnalysisStatus.setText(R.string.analysis_failed)
                 binding.textRouteAnalysisStatus.visibility = View.VISIBLE
-                Toast.makeText(activity, R.string.analysis_failed, Toast.LENGTH_LONG).show()
+                Toast.makeText(activity, R.string.toast_analysis_failed, Toast.LENGTH_LONG).show()
             }
         }
     }

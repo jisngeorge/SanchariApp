@@ -29,7 +29,8 @@ object ScheduleEditorLogic {
         var last = Int.MIN_VALUE
         for (index in stops.indices) {
             if (index == position) continue
-            val existingMinutes = RouteSearchStatistics.parseMinutes(stops[index].scheduledTime) ?: continue
+            // Keep untimed stops beside their route neighbours while times are filled in.
+            val existingMinutes = RouteSearchStatistics.parseMinutes(stops[index].scheduledTime) ?: return position
             if (previousMinutes != null && existingMinutes < previousMinutes) dayOffset += 1440
             val value = existingMinutes + dayOffset
             timeline[index] = value

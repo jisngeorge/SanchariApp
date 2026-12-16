@@ -72,11 +72,49 @@ class ScheduleEditorLogicTest {
     }
 
     @Test
-    fun unfilledAndInvalidRowsSortLastWithoutInventingTimes() {
+    fun unfilledAndInvalidRowsKeepTheirRoutePositionsWithoutInventingTimes() {
         val stops = route("Blank" to "", "A" to "08:00", "Invalid" to "--:--", "B" to "")
-        assertEquals(1, ScheduleEditorLogic.updateTimeAndSort(stops, 3, "09:00"))
-        assertEquals(listOf("A", "B", "Blank", "Invalid"), stops.map { it.stopName })
-        assertEquals(listOf("08:00", "09:00", "", "--:--"), stops.map { it.scheduledTime })
+        val original = stops.toList()
+        assertEquals(3, ScheduleEditorLogic.updateTimeAndSort(stops, 3, "09:00"))
+        assertEquals(listOf("Blank", "A", "Invalid", "B"), stops.map { it.stopName })
+        assertEquals(listOf("", "08:00", "--:--", "09:00"), stops.map { it.scheduledTime })
+        original.indices.forEach { assertSame(original[it], stops[it]) }
+    }
+
+    @Test
+    fun fillingSuggestedStopsPreservesOrderAndResumesSortingWhenAllTimesAreValid() {
+        val stops = route("A" to "08:00", "B" to "", "C" to "", "D" to "09:00")
+        val original = stops.toList()
+        assertEquals(1, ScheduleEditorLogic.updateTimeAndSort(stops, 1, "08:20"))
+        assertEquals(listOf("A", "B", "C", "D"), stops.map { it.stopName })
+        assertEquals(listOf("08:00", "08:20", "", "09:00"), stops.map { it.scheduledTime })
+        original.indices.forEach { assertSame(original[it], stops[it]) }
+        assertEquals(2, ScheduleEditorLogic.updateTimeAndSort(stops, 2, "08:40"))
+        assertEquals(listOf("A", "B", "C", "D"), stops.map { it.stopName })
+        assertEquals(3, ScheduleEditorLogic.updateTimeAndSort(stops, 1, "09:30"))
+        assertEquals(listOf("A", "C", "D", "B"), stops.map { it.stopName })
+        assertSame(original[1], stops.last())
+    }
+
+    @Test
+    fun incompleteOvernightRoutesRetainSuggestedStopsAndHaltIdentities() {
+        val stops = route("A" to "23:00", "B" to "", "B" to "", "C" to "", "D" to "00:30")
+        val original = stops.toList()
+        assertEquals(1, ScheduleEditorLogic.updateTimeAndSort(stops, 1, "23:30"))
+        assertEquals(2, ScheduleEditorLogic.updateTimeAndSort(stops, 2, "23:35"))
+        assertEquals(listOf("A", "B", "B", "C", "D"), stops.map { it.stopName })
+        assertEquals("", stops[3].scheduledTime)
+        assertEquals(3, ScheduleEditorLogic.updateTimeAndSort(stops, 3, "00:10"))
+        assertEquals(listOf("23:00", "23:30", "23:35", "00:10", "00:30"), stops.map { it.scheduledTime })
+        original.indices.forEach { assertSame(original[it], stops[it]) }
+    }
+
+    @Test
+    fun editingTimedRowsAlsoKeepsOrderWhileAnotherTimeIsMissing() {
+        val stops = route("A" to "08:00", "B" to "09:00", "C" to "", "D" to "10:00")
+        assertEquals(1, ScheduleEditorLogic.updateTimeAndSort(stops, 1, "11:00"))
+        assertEquals(listOf("A", "B", "C", "D"), stops.map { it.stopName })
+        assertEquals(listOf("08:00", "11:00", "", "10:00"), stops.map { it.scheduledTime })
     }
 
     @Test

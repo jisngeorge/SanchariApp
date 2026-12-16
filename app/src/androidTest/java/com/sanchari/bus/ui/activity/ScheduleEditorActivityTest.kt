@@ -59,6 +59,23 @@ class ScheduleEditorActivityTest {
     }
 
     @Test
+    fun unavailableTimeEstimateKeepsDetailedInstructionsInADialog() {
+        launch().use { scenario ->
+            scenario.onActivity { activity ->
+                populate(activity, "A" to "")
+            }
+            instrumentation.waitForIdleSync()
+            scenario.onActivity { activity -> estimate(activity, 0) }
+            onView(withText(R.string.editor_estimate_requirements)).check(matches(isDisplayed()))
+            onView(withText(android.R.string.ok)).perform(click())
+            onView(withText(R.string.editor_estimate_requirements)).check(doesNotExist())
+            scenario.onActivity { activity ->
+                assertEquals("", adapter(activity).getStopsData().first().scheduledTime)
+            }
+        }
+    }
+
+    @Test
     fun thirdConsecutiveStopBlocksSubmissionForNewAndEditedServicesAndSurvivesRecreation() {
         val monitor = object : Instrumentation.ActivityMonitor() {
             override fun onStartActivity(intent: Intent): Instrumentation.ActivityResult? {
@@ -226,6 +243,32 @@ class ScheduleEditorActivityTest {
                 assertEquals("A", stops.last().stopName)
                 assertEquals("07:00", stops.last().scheduledTime)
                 assertEquals("08:00", stops.first().scheduledTime)
+            }
+        }
+    }
+
+    @Test
+    fun acceptingEstimatedTimeDoesNotMoveOtherUntimedStops() {
+        launch().use { scenario ->
+            val expectedNames = listOf("A", "B", "A", "B", "C", "D")
+            scenario.onActivity { activity ->
+                populate(activity, "A" to "08:00", "B" to "08:30",
+                    "A" to "09:00", "B" to "", "C" to "", "D" to "10:00")
+            }
+            instrumentation.waitForIdleSync()
+            scenario.onActivity { activity -> estimate(activity, 3) }
+            waitForDialog()
+            onView(withText(R.string.editor_use_time)).perform(click())
+            scenario.onActivity { activity ->
+                assertEquals(expectedNames, adapter(activity).getStopsData().map { it.stopName })
+                assertEquals(listOf("08:00", "08:30", "09:00", "09:30", "", "10:00"),
+                    adapter(activity).getStopsData().map { it.scheduledTime })
+            }
+            scenario.recreate()
+            scenario.onActivity { activity ->
+                assertEquals(expectedNames, adapter(activity).getStopsData().map { it.stopName })
+                assertEquals(4, adapter(activity).updateTime(4, "09:45"))
+                assertEquals(expectedNames, adapter(activity).getStopsData().map { it.stopName })
             }
         }
     }

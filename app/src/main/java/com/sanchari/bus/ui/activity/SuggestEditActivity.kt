@@ -357,7 +357,7 @@ class SuggestEditActivity : AppCompatActivity() {
                 Log.e(TAG, "Failed to load editor suggestions", e)
                 adapter.setStopOptions(null, failed = true)
                 binding.serviceTypeLayout.helperText = getString(R.string.editor_lookup_unavailable)
-                Toast.makeText(this@SuggestEditActivity, R.string.editor_lookup_unavailable, Toast.LENGTH_LONG).show()
+                Toast.makeText(this@SuggestEditActivity, R.string.toast_editor_lookup_unavailable, Toast.LENGTH_LONG).show()
             }
         }
     }
@@ -447,7 +447,11 @@ class SuggestEditActivity : AppCompatActivity() {
         invalidateEstimate()
         val snapshot = editableStops.map { it.copy() }
         if (!ScheduleEditorLogic.canEstimate(snapshot, position)) {
-            Toast.makeText(this, R.string.editor_estimate_requirements, Toast.LENGTH_LONG).show()
+            estimateDialog = AlertDialog.Builder(this)
+                .setTitle(R.string.editor_suggest_time)
+                .setMessage(R.string.editor_estimate_requirements)
+                .setPositiveButton(android.R.string.ok, null)
+                .show()
             return
         }
         val revision = editorRevision

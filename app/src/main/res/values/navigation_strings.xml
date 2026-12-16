@@ -1,3 +1,4 @@
 <resources>
     <string name="home_menu_bus_search">Bus Search</string>
+    <string name="share_app_message">Download the Sanchari Bus App:\n\nGoogle Play:\nhttps://play.google.com/store/apps/details?id=com.sanchari.bus\n\nDownload APK:\n%1$s</string>
 </resources>

@@ -78,7 +78,7 @@ class SearchResultsActivity : AppCompatActivity() {
         val fromStop = intent.getStringExtra(EXTRA_FROM_STOP) ?: "Search"
         val toStop = intent.getStringExtra(EXTRA_TO_STOP) ?: "Results"
         if (fromStop == "*" && toStop == "*") {
-            Toast.makeText(this, R.string.wildcard_both_invalid, Toast.LENGTH_LONG).show()
+            Toast.makeText(this, R.string.toast_wildcard_both_invalid, Toast.LENGTH_LONG).show()
             finish()
             return
         }

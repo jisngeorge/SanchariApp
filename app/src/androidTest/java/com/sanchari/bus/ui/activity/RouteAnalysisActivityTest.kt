@@ -339,6 +339,46 @@ class RouteAnalysisActivityTest {
     }
 
     @Test
+    fun enteringTimesAfterAcceptingMultipleSuggestionsKeepsRouteOrderAcrossRecreation() {
+        val file = fixture()
+        launch(file).use { scenario ->
+            submitForReview(scenario)
+            acceptStop(1, 1)
+            acceptStop(1, 2)
+            onView(withText(R.string.analysis_finish)).perform(click())
+            assertMissingTimes(scenario)
+            assertTrue(forwarded.isEmpty())
+            scenario.onActivity {
+                val original = adapter(it).getStopsData().toList()
+                assertEquals(names, original.map { stop -> stop.stopName })
+                assertEquals(1, adapter(it).updateTime(1, "23:30"))
+                val updated = adapter(it).getStopsData()
+                assertEquals(names, updated.map { stop -> stop.stopName })
+                assertEquals(listOf("23:00", "23:30", "", "00:30"),
+                    updated.map { stop -> stop.scheduledTime })
+                original.indices.forEach { index -> assertSame(original[index], updated[index]) }
+            }
+            scenario.recreate()
+            scenario.onActivity {
+                assertEquals(file, it.currentDraftFileName)
+                assertEquals(names, adapter(it).getStopsData().map { stop -> stop.stopName })
+                assertEquals(2, adapter(it).updateTime(2, "00:10"))
+                assertEquals(listOf("23:00", "23:30", "00:10", "00:30"),
+                    adapter(it).getStopsData().map { stop -> stop.scheduledTime })
+            }
+            scenario.onActivity { binding(it).buttonApplyChanges.performClick() }
+            await { forwarded.size == 1 }
+            val payload = JSONObject(requireNotNull(forwarded.single().getStringExtra("EXTRA_JSON_PAYLOAD")))
+            val rows = payload.getJSONArray("stops")
+            assertEquals(names, (0 until rows.length()).map { rows.getJSONObject(it).getString("locationName") })
+            assertEquals(names.indices.map { base + it },
+                (0 until rows.length()).map { rows.getJSONObject(it).getInt("stopId") })
+            assertEquals(listOf("23:00", "23:30", "00:10", "00:30"),
+                (0 until rows.length()).map { rows.getJSONObject(it).getString("scheduledTime") })
+        }
+    }
+
+    @Test
     fun addAndEditTimesKeepsEditorOpenAndPreservesInsertedStopsInDraft() {
         val file = fixture()
         launch(file).use { scenario ->

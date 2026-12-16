@@ -262,7 +262,7 @@ class MainActivity : AppCompatActivity() {
                     } else {
                         Toast.makeText(
                             this@MainActivity,
-                            "Could not find details for this service.",
+                            R.string.toast_bus_details_missing,
                             Toast.LENGTH_SHORT
                         ).show()
                     }
@@ -295,7 +295,7 @@ class MainActivity : AppCompatActivity() {
             } catch (e: Exception) {
                 Log.e(TAG, "Error loading app data", e)
                 withContext(Dispatchers.Main) {
-                    Toast.makeText(this@MainActivity, "Error loading app data", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this@MainActivity, R.string.toast_app_data_failed, Toast.LENGTH_SHORT).show()
                 }
             }
         }

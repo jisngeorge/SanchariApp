@@ -343,7 +343,12 @@ class MainPageActivityTest {
                     shares.single(), Intent.EXTRA_INTENT, Intent::class.java
                 )!!
                 assertEquals(Intent.ACTION_SEND, send.action)
-                assertTrue(send.getStringExtra(Intent.EXTRA_TEXT)!!.contains("https://example.invalid/update.apk"))
+                assertEquals("text/plain", send.type)
+                val sharedText = requireNotNull(send.getStringExtra(Intent.EXTRA_TEXT))
+                assertTrue(sharedText.contains("https://example.invalid/update.apk"))
+                assertTrue(sharedText.contains("https://play.google.com/store/apps/details?id=com.sanchari.bus"))
+                assertTrue(sharedText.contains("Google Play:"))
+                assertTrue(sharedText.contains("Download APK:"))
                 scenario.onActivity { mainBinding(it).homeMenuButton.performClick() }
                 await(scenario) { it.homeDrawer.isDrawerOpen(it.homeNavigation) }
                 onView(withText(R.string.home_menu_message_admin)).perform(click())

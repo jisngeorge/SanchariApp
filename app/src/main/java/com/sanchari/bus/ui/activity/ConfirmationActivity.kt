@@ -213,18 +213,18 @@ class ConfirmationActivity : AppCompatActivity() {
         if (commentContribution && commentRequestsName && newName.isEmpty()) {
             binding.inputName.error = getString(R.string.contributor_comment_name_required)
             binding.editTextName.requestFocus()
-            Toast.makeText(this, R.string.contributor_comment_name_required, Toast.LENGTH_LONG).show()
+            Toast.makeText(this, R.string.toast_comment_name_required, Toast.LENGTH_LONG).show()
             return
         }
 
         if (newEmail.isNotEmpty() && !newEmail.contains("@")) {
-            Toast.makeText(this, "Please enter a valid email address", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, R.string.toast_email_invalid, Toast.LENGTH_SHORT).show()
             return
         }
 
         // Phone validation: must have minimum 10 digits
         if (newPhone.isNotEmpty() && !newPhone.matches(Regex("\\d{10,}"))) {
-            Toast.makeText(this, "Phone number must have at least 10 digits", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, R.string.toast_phone_invalid, Toast.LENGTH_SHORT).show()
             return
         }
 
@@ -274,7 +274,6 @@ class ConfirmationActivity : AppCompatActivity() {
                     // If upload fails, save locally
                     if (savedLocally) {
                         deleteDraftIfExists()
-                        Toast.makeText(this@ConfirmationActivity, R.string.pending_upload_saved, Toast.LENGTH_LONG).show()
                         showSuccessDialog(getString(R.string.pending_upload_saved))
                     } else {
                         submissionInProgress = false

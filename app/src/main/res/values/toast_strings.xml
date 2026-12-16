@@ -1,0 +1,19 @@
+<resources>
+    <string name="toast_comment_name_required">Enter a name for a non-anonymous comment.</string>
+    <string name="toast_email_invalid">Enter a valid email address.</string>
+    <string name="toast_phone_invalid">Enter a phone number with 10+ digits.</string>
+    <string name="toast_update_check_failed">Update check failed. Retry online.</string>
+    <string name="toast_update_link_unavailable">Update link unavailable. Check updates.</string>
+    <string name="toast_bus_details_missing">Bus details unavailable.</string>
+    <string name="toast_app_data_failed">Cannot load app data. Retry.</string>
+    <string name="toast_wildcard_both_invalid">Only one From/To field can be *.</string>
+    <string name="toast_location_stop_unavailable">No stop coordinates. Choose another stop.</string>
+    <string name="toast_location_selection_changed">Stop changed. Choose its location again.</string>
+    <string name="toast_location_lookup_failed">Stop location lookup failed. Retry.</string>
+    <string name="toast_analysis_failed">Stop check failed. Tap Apply / Proceed again.</string>
+    <string name="toast_editor_lookup_unavailable">Suggestions unavailable. Enter manually.</string>
+    <string name="toast_editor_consecutive_stop">Remove extra repeated row at stop %1$d.</string>
+    <string name="toast_seat_booking_closed">Journey ended. Cannot add bookings.</string>
+    <string name="toast_seat_booking_not_editable">Cannot edit a booking after boarding.</string>
+    <string name="toast_diary_template_saved">Template saved; missing days added.</string>
+</resources>

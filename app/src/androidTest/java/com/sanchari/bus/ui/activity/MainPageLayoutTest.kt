@@ -202,14 +202,14 @@ class MainPageLayoutTest {
             val menu = navigation.menu
             val expected = linkedMapOf(
                 R.id.action_bus_search to "Bus Search",
-                R.id.action_bus_stand to "Bus Stand Mode",
                 R.id.action_stop_alert to "Stop Alert",
-                R.id.action_seat_management to "Seat Management",
+                R.id.action_bus_stand to "Bus Stand Mode",
                 R.id.action_calendar to "Calendar",
+                R.id.action_seat_management to "Seat Management",
                 R.id.action_check_db_updates to "Check DB updates",
                 R.id.action_home_settings to "Settings",
                 R.id.action_share_app to "Share",
-                R.id.action_message_admin to "Message admin"
+                R.id.action_message_admin to "Message Admin"
             )
             assertEquals(expected.size, menu.size())
             expected.entries.forEachIndexed { index, (id, label) ->

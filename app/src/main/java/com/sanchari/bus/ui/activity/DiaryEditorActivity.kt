@@ -373,7 +373,7 @@ class DiaryEditorActivity : RecordsBaseActivity() {
             store.saveDiary(record, if (keepSubject) null else vehicle, now)
             CalendarReminders.cancelNotification(applicationContext, record.id)
         }) {
-            Toast.makeText(this, if (record.type == RecordTypes.DIARY_TEMPLATE) R.string.diary_template_saved else R.string.diary_saved, Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, if (record.type == RecordTypes.DIARY_TEMPLATE) R.string.toast_diary_template_saved else R.string.diary_saved, Toast.LENGTH_SHORT).show()
             finish()
         }
     }

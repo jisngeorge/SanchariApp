@@ -153,14 +153,14 @@ class AppNavigation(
                 }
             if (url.isNullOrBlank()) {
                 Toast.makeText(activity,
-                    "Update link not available yet. Please check for updates first.", Toast.LENGTH_LONG).show()
+                    R.string.toast_update_link_unavailable, Toast.LENGTH_LONG).show()
                 onShareLinkUnavailable()
             } else {
                 LocalVersionManager.saveLatestAppUrl(activity, url)
                 val send = Intent(Intent.ACTION_SEND).apply {
                     type = "text/plain"
                     putExtra(Intent.EXTRA_SUBJECT, "Check out Sanchari Bus App")
-                    putExtra(Intent.EXTRA_TEXT, "Download the Sanchari Bus App here: $url")
+                    putExtra(Intent.EXTRA_TEXT, activity.getString(R.string.share_app_message, url))
                 }
                 activity.startActivity(Intent.createChooser(send, "Share App via"))
             }

@@ -4,21 +4,21 @@
         android:icon="@drawable/ic_home"
         android:title="@string/home_menu_bus_search" />
     <item
-        android:id="@+id/action_bus_stand"
-        android:icon="@drawable/ic_bus_stand"
-        android:title="@string/bus_stand_title" />
-    <item
         android:id="@+id/action_stop_alert"
         android:icon="@drawable/ic_stop_alert"
         android:title="@string/stop_alert_title" />
     <item
-        android:id="@+id/action_seat_management"
-        android:icon="@drawable/ic_seat_management"
-        android:title="@string/seat_management_title" />
+        android:id="@+id/action_bus_stand"
+        android:icon="@drawable/ic_bus_stand"
+        android:title="@string/bus_stand_title" />
     <item
         android:id="@+id/action_calendar"
         android:icon="@drawable/ic_calendar"
         android:title="@string/calendar_title" />
+    <item
+        android:id="@+id/action_seat_management"
+        android:icon="@drawable/ic_seat_management"
+        android:title="@string/seat_management_title" />
     <item
         android:id="@+id/action_check_db_updates"
         android:icon="@drawable/ic_database"

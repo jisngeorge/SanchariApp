@@ -292,8 +292,8 @@ history icon and still opens both drafts and submission history.
 The full-width blue home header has a centered white app title and a white
 menu button. The menu opens a modal drawer with a blue (`brand_header`) body and
 a white header showing the Sanchari icon and title. Every item has a white icon:
-Bus Search (home icon), Bus Stand Mode, Stop Alert, Seat Management, Calendar, Check DB updates,
-Settings, Share, and Message admin. `AppNavigation` shares this drawer across
+Bus Search (home icon), Stop Alert, Bus Stand Mode, Calendar, Seat Management, Check DB updates,
+Settings, Share, and Message Admin, in that order. `AppNavigation` shares this drawer across
 Bus Search, Bus Stand Mode, Stop Alert, Seat Management, Calendar and Settings. Switching feature
 pages replaces the previous feature page rather than stacking them; choosing
 Bus Search or pressing Back from a feature root returns to the existing home
@@ -593,11 +593,12 @@ visible suggestion controls.
 `Reverse and append` copies any named contiguous section in reverse, retaining
 stop identities and halt rows but leaving copied times blank. Reversing A-B-C-D
 appends D-C-B-A, including the duplicated turnaround. Selecting a time or accepting
-a suggested time restores stable time-based ordering and highlights/scrolls to
-the edited row. Existing route order supplies midnight rollover; the edited clock
-time is placed on the closest fitting day or next day. Missing/invalid times sort
-last when other timed rows provide a reference; editing an invalid time or the
-only timed row does not reorder. Equal-time rows retain their relative order and
+a suggested time highlights/scrolls to the edited row. While any row has a missing
+or invalid time, edits preserve the entire route order so accepted stop suggestions
+stay in their intended gaps. Once every row has a valid time, time edits restore
+stable time-based ordering. Existing route order supplies midnight rollover; the
+edited clock time is placed on the closest fitting day or next day. Editing an
+invalid time or the only timed row does not reorder. Equal-time rows retain their relative order and
 identities. Manual up/down controls still move rows without automatically sorting
 again; subsequent time edits rerun automatic ordering.
 
@@ -808,7 +809,9 @@ their deployment URLs. Stored endpoint preferences take precedence over asset de
 
 The parser ignores unknown keys. Both database entries are required.
 `versions` and `communityData` can redirect future requests; `app.url` updates
-the stored APK/share link.
+the stored APK/share link. Share includes both the Google Play listing
+(`https://play.google.com/store/apps/details?id=com.sanchari.bus`) and the configured
+APK download link, each labelled.
 
 `AppUpdateManager` checks for app and database updates on app open when seven
 days have elapsed since the last successful all-updates check, even with
@@ -860,6 +863,10 @@ There is no installer intent, FileProvider, or REQUEST_INSTALL_PACKAGES permissi
 Pending picker state survives recreation; active downloads/saves cancel on pause.
 
 ## Guidance for changes
+
+- Keep toast messages to one short status/action (at most 48 characters after
+  formatting). Never include unbounded names or exception text in toasts; keep
+  detailed explanations in inline errors, help text or dialogs.
 
 - Preserve offline timetable access and keep user data, drafts, and pending
   submissions independent of remotely replaced snapshots.

@@ -40,7 +40,7 @@ class StopMapActions(
                 }
                 currentCoroutineContext().ensureActive()
                 if (candidates.isEmpty() || candidates.any { it == null }) {
-                    Toast.makeText(activity, activity.getString(R.string.location_stop_unavailable, name), Toast.LENGTH_LONG).show()
+                    Toast.makeText(activity, R.string.toast_location_stop_unavailable, Toast.LENGTH_LONG).show()
                     return@launch
                 }
                 val locations = candidates.filterNotNull()
@@ -49,7 +49,7 @@ class StopMapActions(
                 val fresh = loadStop(stop.stopId)
                 currentCoroutineContext().ensureActive()
                 if (fresh == null || fresh != stop) {
-                    Toast.makeText(activity, R.string.location_selection_changed, Toast.LENGTH_LONG).show()
+                    Toast.makeText(activity, R.string.toast_location_selection_changed, Toast.LENGTH_LONG).show()
                     return@launch
                 }
                 when (action) {
@@ -119,7 +119,7 @@ class StopMapActions(
                 val fresh = loadStop(stop.stopId)
                 currentCoroutineContext().ensureActive()
                 if (fresh == null || fresh != stop) {
-                    Toast.makeText(activity, R.string.location_selection_changed, Toast.LENGTH_LONG).show()
+                    Toast.makeText(activity, R.string.toast_location_selection_changed, Toast.LENGTH_LONG).show()
                     return@launch
                 }
                 onSelected(fresh)
@@ -143,7 +143,7 @@ class StopMapActions(
                 val currentDestination = endpoints.second
                 if (currentOrigin == null || currentDestination == null ||
                     currentOrigin != origin || currentDestination != destination) {
-                    Toast.makeText(activity, R.string.location_selection_changed, Toast.LENGTH_LONG).show()
+                    Toast.makeText(activity, R.string.toast_location_selection_changed, Toast.LENGTH_LONG).show()
                     return@launch
                 }
                 MapNavigationHelper.showDirections(activity, currentOrigin.point, currentDestination.point)
@@ -161,12 +161,12 @@ class StopMapActions(
         val candidates = loadLocations(name)
         currentCoroutineContext().ensureActive()
         if (candidates.isEmpty()) {
-            Toast.makeText(activity, activity.getString(R.string.location_stop_unavailable, name), Toast.LENGTH_LONG).show()
+            Toast.makeText(activity, R.string.toast_location_stop_unavailable, Toast.LENGTH_LONG).show()
             return null
         }
         candidates.singleOrNull { it.stopId == preferredId }?.let { return it }
         if (preferredId != null) {
-            Toast.makeText(activity, R.string.location_selection_changed, Toast.LENGTH_LONG).show()
+            Toast.makeText(activity, R.string.toast_location_selection_changed, Toast.LENGTH_LONG).show()
         } else if (candidates.size == 1) return candidates.single()
         return choose(name, candidates)
     }
@@ -194,7 +194,7 @@ class StopMapActions(
 
     private fun showLookupError(error: SQLiteException) {
         Log.e("StopMapActions", "Stop-coordinate lookup failed", error)
-        Toast.makeText(activity, R.string.location_lookup_failed, Toast.LENGTH_LONG).show()
+        Toast.makeText(activity, R.string.toast_location_lookup_failed, Toast.LENGTH_LONG).show()
     }
 
     fun cancel() {

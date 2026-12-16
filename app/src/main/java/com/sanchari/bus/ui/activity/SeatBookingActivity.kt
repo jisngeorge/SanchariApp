@@ -72,7 +72,7 @@ class SeatBookingActivity : SeatBaseActivity() {
     private fun show(value: StoredSeatJourney) {
         val journey = value.journey
         if (journey.complete || journey.currentVisit >= journey.visits.lastIndex) {
-            Toast.makeText(this, R.string.seat_booking_closed, Toast.LENGTH_LONG).show()
+            Toast.makeText(this, R.string.toast_seat_booking_closed, Toast.LENGTH_LONG).show()
             finish()
             return
         }
@@ -84,7 +84,7 @@ class SeatBookingActivity : SeatBaseActivity() {
             if (existing == null || existing.kind != SeatAssignmentKind.BOOKING ||
                 existing.status != SeatAssignmentStatus.PENDING || existing.boardingVisit < journey.currentVisit
             ) {
-                Toast.makeText(this, R.string.seat_booking_not_editable, Toast.LENGTH_LONG).show()
+                Toast.makeText(this, R.string.toast_seat_booking_not_editable, Toast.LENGTH_LONG).show()
                 finish()
                 return
             }

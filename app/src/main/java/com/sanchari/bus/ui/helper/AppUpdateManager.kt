@@ -259,7 +259,7 @@ class AppUpdateManager(
                         Log.w(TAG, "Could not fetch server version info.")
                         if (forceCheck) {
                             withContext(Dispatchers.Main) {
-                                Toast.makeText(activity, "Update check failed. Please check your internet connection.", Toast.LENGTH_LONG).show()
+                                Toast.makeText(activity, R.string.toast_update_check_failed, Toast.LENGTH_LONG).show()
                             }
                         }
                         return@launch
@@ -314,7 +314,7 @@ class AppUpdateManager(
                     Log.e(TAG, "Error in checkForUpdates", e)
                     if (pendingAutomaticDownload) LocalVersionManager.saveLastUpdateCheckTime(activity, 0L)
                     withContext(Dispatchers.Main) {
-                        Toast.makeText(activity, "An error occurred while checking for updates.", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(activity, R.string.toast_update_check_failed, Toast.LENGTH_SHORT).show()
                     }
                 }
             }

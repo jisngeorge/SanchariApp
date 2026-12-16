@@ -128,10 +128,10 @@ class SuggestEditHandler(
 
             isDiscarded = false
             lastSavedContent = currentContent()
-            Toast.makeText(activity, "Draft loaded successfully", Toast.LENGTH_SHORT).show()
+            Toast.makeText(activity, "Draft loaded.", Toast.LENGTH_SHORT).show()
         } catch (e: Exception) {
             Log.e(TAG, "Failed to load draft", e)
-            Toast.makeText(activity, "Error reading draft file", Toast.LENGTH_SHORT).show()
+            Toast.makeText(activity, "Cannot read draft.", Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -403,8 +403,8 @@ class SuggestEditHandler(
         val repeatedStop = ScheduleEditorLogic.excessiveConsecutiveStopPositions(stopsData).firstOrNull()
         if (repeatedStop != null) {
             binding.recyclerViewStopsEditor.smoothScrollToPosition(repeatedStop)
-            Toast.makeText(activity, activity.getString(R.string.editor_consecutive_stop,
-                stopsData[repeatedStop].stopName.trim(), repeatedStop + 1), Toast.LENGTH_LONG).show()
+            Toast.makeText(activity, activity.getString(R.string.toast_editor_consecutive_stop,
+                repeatedStop + 1), Toast.LENGTH_LONG).show()
             return false
         }
         if (requireAnalysis && !activity.hasReviewedRoute()) return false
