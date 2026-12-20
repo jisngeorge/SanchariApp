@@ -19,13 +19,15 @@
     </plurals>
     <string name="bus_stand_empty">No scheduled buses in this time window.</string>
     <string name="bus_stand_now">Now</string>
-    <string name="bus_stand_in_minutes">In %1$d min</string>
+    <string name="bus_stand_in_minutes">In %1$s</string>
+    <string name="bus_stand_minutes">%1$d min</string>
     <string name="bus_stand_tomorrow">Tomorrow · %1$s</string>
     <string name="bus_stand_towards">Towards %1$s</string>
     <string name="bus_stand_scheduled_departure">Departure: %1$s · %2$s</string>
     <string name="bus_stand_scheduled_arrival">Arrival: %1$s · %2$s</string>
     <string name="bus_stand_loading">Loading timetable…</string>
     <string name="bus_stand_load_failed">Could not load the installed timetable. Please retry.</string>
+    <string name="bus_stand_stops_failed">Could not load stops. Close this dialog and try again.</string>
     <string name="bus_stand_changed">The saved stop is missing or has changed in the timetable. Choose your bus stand again.</string>
     <plurals name="bus_stand_excluded">
         <item quantity="one">%1$d arrival/departure time is missing or invalid and cannot be shown.</item>

@@ -5,7 +5,6 @@ import android.os.Parcelable
 import android.util.Log
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
-import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.TooltipCompat
 import androidx.core.content.IntentCompat
 import androidx.core.view.isVisible
@@ -36,7 +35,7 @@ import java.util.Calendar
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 
-class SearchResultsActivity : AppCompatActivity() {
+class SearchResultsActivity : SanchariActivity() {
 
     private lateinit var binding: ActivitySearchResultsBinding
     private lateinit var adapter: BusServiceAdapter

@@ -10,7 +10,6 @@ import android.view.WindowManager
 import android.widget.ArrayAdapter
 import android.widget.Filterable
 import androidx.appcompat.app.AlertDialog
-import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.widget.doAfterTextChanged
 import androidx.lifecycle.Lifecycle
@@ -35,7 +34,7 @@ import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
-class BusStandActivity : AppCompatActivity() {
+class BusStandActivity : SanchariActivity() {
     internal var currentTimeMillis: () -> Long = System::currentTimeMillis
     private lateinit var binding: ActivityBusStandBinding
     private lateinit var preferences: BusStandPreferences
@@ -213,7 +212,6 @@ class BusStandActivity : AppCompatActivity() {
                 .setView(picker.root)
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(android.R.string.ok, null)
-                .setNeutralButton(R.string.bus_stand_retry, null)
                 .create().also { dialog ->
                     dialog.setOnDismissListener {
                         pickerOpen = false
@@ -224,7 +222,6 @@ class BusStandActivity : AppCompatActivity() {
                     dialog.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN or
                         WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
                     dialog.show()
-                    dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener { loadPickerStops() }
                 }
         }
         loadPickerStops()
@@ -281,7 +278,7 @@ class BusStandActivity : AppCompatActivity() {
                 }
             } catch (e: SQLiteException) {
                 picker.stopLayout.helperText = null
-                picker.stopLayout.error = getString(R.string.bus_stand_load_failed)
+                picker.stopLayout.error = getString(R.string.bus_stand_stops_failed)
             }
         }
     }

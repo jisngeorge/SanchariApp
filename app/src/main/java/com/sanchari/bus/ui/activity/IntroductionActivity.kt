@@ -2,14 +2,13 @@ package com.sanchari.bus.ui.activity
 
 import android.os.Bundle
 import android.view.View
-import androidx.appcompat.app.AppCompatActivity
 import com.sanchari.bus.databinding.ActivityIntroductionBinding
 
 /**
  * Activity to display the app introduction and feature guide on first run.
  * It does NOT collect user information.
  */
-class IntroductionActivity : AppCompatActivity() {
+class IntroductionActivity : SanchariActivity() {
 
     private lateinit var binding: ActivityIntroductionBinding
 
@@ -23,6 +22,7 @@ class IntroductionActivity : AppCompatActivity() {
         binding = ActivityIntroductionBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
+        setSupportActionBar(binding.toolbar)
         supportActionBar?.title = "Welcome"
 
         // Ensure the feature guide is visible (in case XML defaults to 'gone')

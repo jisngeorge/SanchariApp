@@ -1,6 +1,11 @@
 package com.sanchari.bus.ui.adapter
 
 import android.graphics.Typeface
+import android.text.SpannableString
+import android.text.Spanned
+import android.text.TextUtils
+import android.text.style.ForegroundColorSpan
+import android.text.style.StyleSpan
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -73,17 +78,28 @@ class BusStandAdapter(
                 binding.serviceIcon.setImageResource(BusTypePresentation.forType(event.service.type).icon)
                 binding.serviceType.text = event.service.type
                 binding.serviceType.isVisible = event.service.type.isNotBlank()
-                binding.direction.text = context.getString(R.string.bus_stand_towards, event.endpointPlace)
-                var time = TimetableTimeFormatter.format(
-                    String.format(Locale.ROOT, "%02d:%02d", event.minute / 60, event.minute % 60))
-                if (upcoming.tomorrow) time = context.getString(R.string.bus_stand_tomorrow, time)
+                binding.direction.text = TextUtils.replace(context.getText(R.string.bus_stand_towards),
+                    arrayOf("%1\$s"), arrayOf(emphasized(event.endpointPlace,
+                        ContextCompat.getColor(context, R.color.action_green))))
+                val timeColor = ContextCompat.getColor(context, R.color.bus_stand_time)
+                var time: CharSequence = emphasized(TimetableTimeFormatter.format(
+                    String.format(Locale.ROOT, "%02d:%02d", event.minute / 60, event.minute % 60)), timeColor)
+                if (upcoming.tomorrow) time = TextUtils.replace(context.getText(R.string.bus_stand_tomorrow),
+                    arrayOf("%1\$s"), arrayOf(time))
                 val relative = if (upcoming.minutesAway == 0) context.getString(R.string.bus_stand_now)
-                    else context.getString(R.string.bus_stand_in_minutes, upcoming.minutesAway)
-                binding.scheduledTime.text = context.getString(
+                    else TextUtils.replace(context.getText(R.string.bus_stand_in_minutes),
+                        arrayOf("%1\$s"), arrayOf(emphasized(context.getString(
+                            R.string.bus_stand_minutes, upcoming.minutesAway), timeColor)))
+                binding.scheduledTime.text = TextUtils.replace(context.getText(
                     if (event.kind == BusStandEventKind.DEPARTURE) R.string.bus_stand_scheduled_departure
-                    else R.string.bus_stand_scheduled_arrival, time, relative)
+                    else R.string.bus_stand_scheduled_arrival), arrayOf("%1\$s", "%2\$s"), arrayOf(time, relative))
                 binding.root.setOnClickListener { openService(event.service) }
             }
         }
+    }
+
+    private fun emphasized(text: String, color: Int) = SpannableString(text).apply {
+        setSpan(StyleSpan(Typeface.BOLD), 0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        setSpan(ForegroundColorSpan(color), 0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
     }
 }

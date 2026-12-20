@@ -11,7 +11,6 @@ import android.util.Log
 import android.view.View
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
-import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
 import androidx.core.widget.doAfterTextChanged
@@ -33,7 +32,7 @@ import org.json.JSONObject
 import org.json.JSONException
 import java.io.IOException
 
-class ConfirmationActivity : AppCompatActivity() {
+class ConfirmationActivity : SanchariActivity() {
 
     private lateinit var binding: ActivityConfirmBinding
     private var suggestionJson: String? = null

@@ -7,6 +7,7 @@ import android.content.pm.PackageManager
 import android.database.sqlite.SQLiteException
 import android.net.Uri
 import android.os.Bundle
+import android.os.Build
 import android.provider.Settings
 import android.util.Log
 import android.view.View
@@ -18,6 +19,7 @@ import androidx.activity.result.ActivityResultRegistry
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import androidx.core.locationbutton.LocationButton
 import androidx.core.view.isVisible
 import androidx.core.widget.doAfterTextChanged
 import androidx.lifecycle.Lifecycle
@@ -136,7 +138,7 @@ class StopLocationHandler(
                 when (which) {
                     0 -> {
                         showNearbyPopup(from, manual = false)
-                        requestCurrentLocation()
+                        if (Build.VERSION.SDK_INT < 37) requestCurrentLocation()
                     }
                     1 -> showNearbyPopup(from, manual = true)
                     2, 3 -> {
@@ -170,6 +172,38 @@ class StopLocationHandler(
         view.coordinatesInput.setText(coordinates)
         view.radiusInput.setText(radius)
         view.findNearbyStops.setText(if (manual) R.string.location_find_nearby else R.string.location_retry)
+        if (!manual && Build.VERSION.SDK_INT >= 37) {
+            view.currentLocationButtonContainer.isVisible = true
+            view.findNearbyStops.isVisible = false
+            val locationButton = LocationButton(activity).apply {
+                id = View.generateViewId()
+                setTextType(LocationButton.TEXT_TYPE_NEAR_MY_PRECISE_LOCATION)
+                setOnPermissionResultListener { granted ->
+                    if (content !== view || dialog?.isShowing != true) return@setOnPermissionResultListener
+                    if (granted) {
+                        if (activity.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+                            findCurrentLocation()
+                        } else permissionReady = true
+                    } else {
+                        currentFix = null
+                        invalidateCoordinateResults(view)
+                        view.findNearbyStops.isVisible = false
+                        showFailure(LocationFailure.PERMISSION)
+                    }
+                }
+                setOnErrorListener {
+                    if (content === view && dialog?.isShowing == true) {
+                        Log.e("StopLocationHandler", "System location button unavailable")
+                        currentFix = null
+                        invalidateCoordinateResults(view)
+                        view.findNearbyStops.isVisible = false
+                        showFailure(LocationFailure.UNAVAILABLE)
+                    }
+                }
+            }
+            view.currentLocationButtonContainer.addView(locationButton,
+                ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        }
         if (manual) {
             view.coordinatesInput.doAfterTextChanged {
                 coordinates = it.toString()
@@ -230,6 +264,10 @@ class StopLocationHandler(
             runLookup(view) { showNearby(view, fix.point, fixNote(fix, radiusMeters), radiusMeters) }
             return
         }
+        if (Build.VERSION.SDK_INT >= 37) {
+            view.findNearbyStops.isVisible = false
+            return
+        }
         if (permissionGranted()) findCurrentLocation()
         else {
             pendingPermission = true
@@ -249,6 +287,7 @@ class StopLocationHandler(
             val fix = deviceLocation.currentLocation()
             currentCoroutineContext().ensureActive()
             currentFix = fix
+            view.findNearbyStops.isVisible = true
             view.findNearbyStops.setText(R.string.location_find_nearby)
             showNearby(view, fix.point, fixNote(fix, radiusMeters), radiusMeters)
         }
@@ -350,6 +389,9 @@ class StopLocationHandler(
     private fun setBusy(view: DialogStopLocationBinding, busy: Boolean) {
         view.locationProgress.isVisible = busy
         view.findNearbyStops.isEnabled = !busy
+        for (index in 0 until view.currentLocationButtonContainer.childCount) {
+            view.currentLocationButtonContainer.getChildAt(index).isEnabled = !busy
+        }
     }
 
     private fun openSettings() {
@@ -399,6 +441,10 @@ class StopLocationHandler(
 
     fun onPause() {
         currentFix = null
+        if (!manualMode && Build.VERSION.SDK_INT >= 37) {
+            content?.findNearbyStops?.isVisible = false
+            content?.nearbyStops?.isVisible = false
+        }
         if (!manualMode) content?.findNearbyStops?.setText(R.string.location_retry)
         if (job?.isActive == true) {
             requestGeneration++

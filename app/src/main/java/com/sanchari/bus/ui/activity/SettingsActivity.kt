@@ -4,7 +4,6 @@ import android.content.Intent
 import android.os.Bundle
 import android.widget.TextView
 import androidx.annotation.StringRes
-import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat.AccessibilityActionCompat
 import com.sanchari.bus.BuildConfig
@@ -22,7 +21,7 @@ import com.google.android.material.textfield.TextInputLayout
 import java.util.Locale
 
 /** Search, update and bus-stand preferences, app-update checks and version information. */
-class SettingsActivity : AppCompatActivity() {
+class SettingsActivity : SanchariActivity() {
     private lateinit var binding: ActivitySettingsBinding
     private lateinit var apkDownloadManager: ApkDownloadManager
     private lateinit var appUpdateManager: AppUpdateManager

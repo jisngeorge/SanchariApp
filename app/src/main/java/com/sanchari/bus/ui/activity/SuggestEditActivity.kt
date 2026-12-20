@@ -20,7 +20,6 @@ import androidx.core.os.BundleCompat
 import androidx.core.widget.doAfterTextChanged
 import androidx.core.view.ViewCompat
 import androidx.activity.OnBackPressedCallback
-import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.sanchari.bus.data.manager.SearchManager
@@ -42,7 +41,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.Job
 import java.util.ArrayList
 
-class SuggestEditActivity : AppCompatActivity() {
+class SuggestEditActivity : SanchariActivity() {
 
     private lateinit var binding: ActivitySuggestEditBinding
     private lateinit var adapter: StopEditAdapter

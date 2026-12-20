@@ -10,7 +10,6 @@ import android.provider.Settings
 import android.view.View
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
-import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import com.sanchari.bus.R
@@ -31,7 +30,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /** Shared helpers for calendar record pages. Store operations are serialized across pages. */
-abstract class RecordsBaseActivity : AppCompatActivity() {
+abstract class RecordsBaseActivity : SanchariActivity() {
     companion object {
         const val EXTRA_RECORD_ID = "records_record_id"
         const val EXTRA_DATE = "records_date"

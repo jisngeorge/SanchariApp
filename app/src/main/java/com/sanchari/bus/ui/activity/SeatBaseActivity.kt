@@ -3,7 +3,6 @@ package com.sanchari.bus.ui.activity
 import android.database.sqlite.SQLiteException
 import android.view.View
 import androidx.appcompat.app.AlertDialog
-import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.appbar.MaterialToolbar
 import com.sanchari.bus.R
@@ -24,7 +23,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /** Shared helpers for Seat Management pages. Operations are serialized across pages. */
-abstract class SeatBaseActivity : AppCompatActivity() {
+abstract class SeatBaseActivity : SanchariActivity() {
     companion object {
         const val EXTRA_JOURNEY_ID = "seat_journey_id"
         const val EXTRA_SEAT = "seat_label"

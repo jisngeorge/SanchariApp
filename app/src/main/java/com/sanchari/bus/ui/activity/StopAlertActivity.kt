@@ -14,7 +14,6 @@ import android.provider.Settings
 import android.widget.ArrayAdapter
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
-import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.content.IntentCompat
 import androidx.core.os.BundleCompat
@@ -48,7 +47,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-class StopAlertActivity : AppCompatActivity() {
+class StopAlertActivity : SanchariActivity() {
     private lateinit var binding: ActivityStopAlertBinding
     private var selected: StopLocation? = null
     private var restoredTarget: StopAlertConfig? = null

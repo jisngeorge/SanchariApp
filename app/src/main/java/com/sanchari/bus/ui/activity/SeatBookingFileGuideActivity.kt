@@ -4,11 +4,10 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.os.Bundle
 import android.widget.Toast
-import androidx.appcompat.app.AppCompatActivity
 import com.sanchari.bus.R
 import com.sanchari.bus.databinding.ActivitySeatBookingFileGuideBinding
 
-class SeatBookingFileGuideActivity : AppCompatActivity() {
+class SeatBookingFileGuideActivity : SanchariActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val binding = ActivitySeatBookingFileGuideBinding.inflate(layoutInflater)

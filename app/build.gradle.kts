@@ -2,7 +2,6 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
     alias(libs.plugins.android.application)
-    alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.parcelize)
     alias(libs.plugins.kotlin.serialization)
 }
@@ -15,8 +14,8 @@ android {
         applicationId = "com.sanchari.bus"
         minSdk = 24
         targetSdk = 37
-        versionCode = 15
-        versionName = "15"
+        versionCode = 16
+        versionName = "16"
 
         // --- RELEASE BUILD OPTIMIZATION ---
         // Uncomment this block when generating a Release APK.
@@ -68,6 +67,7 @@ kotlin {
 dependencies {
 
     implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.location.button)
     implementation(libs.androidx.appcompat)
     implementation(libs.material)
 
@@ -82,4 +82,5 @@ dependencies {
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
+    androidTestImplementation(libs.androidx.location.button.testing)
 }

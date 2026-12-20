@@ -19,6 +19,7 @@ import androidx.test.espresso.action.ViewActions.closeSoftKeyboard
 import androidx.test.espresso.action.ViewActions.replaceText
 import androidx.test.espresso.action.ViewActions.scrollTo
 import androidx.test.espresso.assertion.ViewAssertions.matches
+import androidx.test.espresso.assertion.ViewAssertions.doesNotExist
 import androidx.test.espresso.matcher.RootMatchers.isDialog
 import androidx.test.espresso.matcher.RootMatchers.withDecorView
 import androidx.test.espresso.matcher.ViewMatchers.hasDescendant
@@ -134,6 +135,7 @@ class BusStandActivityTest {
         val label = context.getString(R.string.bus_stand_stop_label, option.name, option.id)
         ActivityScenario.launch(BusStandActivity::class.java).use { scenario ->
             onView(withId(R.id.chooseStand)).perform(click())
+            onView(withText(R.string.bus_stand_retry)).inRoot(isDialog()).check(doesNotExist())
             onView(withId(R.id.stop)).perform(replaceText("Not an installed stop"), closeSoftKeyboard())
             onView(withText(android.R.string.ok)).inRoot(isDialog()).perform(click())
             assertNull(BusStandPreferences(context).stand)

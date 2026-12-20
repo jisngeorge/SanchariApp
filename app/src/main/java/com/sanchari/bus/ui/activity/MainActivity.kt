@@ -5,7 +5,6 @@ import android.os.Bundle
 import android.util.Log
 import android.view.View
 import android.widget.Toast
-import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.TooltipCompat
 import androidx.core.view.doOnLayout
 import androidx.core.view.isVisible
@@ -36,7 +35,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.sync.withLock
 
-class MainActivity : AppCompatActivity() {
+class MainActivity : SanchariActivity() {
 
     private lateinit var binding: ActivityMainBinding
     private lateinit var recentSearchAdapter: RecentSearchAdapter

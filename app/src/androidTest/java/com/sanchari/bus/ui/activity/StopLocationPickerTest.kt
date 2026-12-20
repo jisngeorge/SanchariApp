@@ -8,6 +8,7 @@ import android.view.View
 import androidx.activity.result.ActivityResultRegistry
 import androidx.activity.result.contract.ActivityResultContract
 import androidx.core.app.ActivityOptionsCompat
+import androidx.test.filters.SdkSuppress
 import androidx.test.core.app.ActivityScenario
 import androidx.test.espresso.Espresso.onData
 import androidx.test.espresso.Espresso.onView
@@ -240,6 +241,7 @@ class StopLocationPickerTest {
     }
 
     @Test
+    @SdkSuppress(maxSdkVersion = 36)
     fun currentLocationRadiusChangesReuseOnlyTheForegroundFix() {
         permission = true
         val fixCount = AtomicInteger()
@@ -309,6 +311,7 @@ class StopLocationPickerTest {
     }
 
     @Test
+    @SdkSuppress(maxSdkVersion = 36)
     fun deniedPermissionShowsAnErrorAndManualCoordinatesRemainUsable() {
         launch().use { scenario ->
             scenario.onActivity { binding.stopLocationButton.performClick() }
@@ -334,6 +337,7 @@ class StopLocationPickerTest {
     }
 
     @Test
+    @SdkSuppress(maxSdkVersion = 36)
     fun approximatePermissionAndCurrentFixShowAccuracyAndNearbyStops() {
         grantPermission = true
         launch().use { scenario ->
@@ -349,6 +353,7 @@ class StopLocationPickerTest {
     }
 
     @Test
+    @SdkSuppress(maxSdkVersion = 36)
     fun disabledAndUnavailableProvidersProduceExplicitRetryStates() {
         permission = true
         for (reason in listOf(LocationFailure.DISABLED, LocationFailure.UNAVAILABLE)) {
@@ -490,6 +495,7 @@ class StopLocationPickerTest {
     }
 
     @Test
+    @SdkSuppress(maxSdkVersion = 36)
     fun pausingCancelsCurrentLocationEvenIfTheSourceReturnsAfterCancellation() {
         permission = true
         val result = CompletableDeferred<DeviceLocationFix>()

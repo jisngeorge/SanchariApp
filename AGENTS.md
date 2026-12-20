@@ -24,7 +24,7 @@ flows. Do not infer backend approval rules or spreadsheet layout from the client
 - Coroutines and `lifecycleScope` for asynchronous work; OkHttp for HTTP.
 - Kotlin serialization for configuration/version models; `org.json` for contribution payloads.
 - Gradle Kotlin DSL and version catalog in `gradle\libs.versions.toml`.
-  Current versions: Gradle 8.13, AGP 8.13.2, Kotlin 2.0.21.
+  Current versions: Gradle 9.3.1, AGP 9.1.1 with built-in Kotlin 2.2.20.
 - Android minimum SDK 24; compile SDK 37, target SDK 37; Java/Kotlin compilation target 11.
   Android Studio selects Temurin JDK 21 to run Gradle. Use a full JDK 21 for
   command-line builds as well; the compilation target remains 11.
@@ -39,8 +39,11 @@ Keep the system status bar visible so users can read the clock. Its background
 uses `home_background`, with dark icons in light mode and light icons in dark mode,
 including on Android versions that enforce a transparent edge-to-edge status bar.
 Keep the window background and `android:colorPrimaryDark` matched to
-`home_background`; the home DrawerLayout reads the latter to paint its status-bar
-backdrop independently of `android:statusBarColor`.
+`home_background`. All activities inherit `SanchariActivity`, which enables
+edge-to-edge through WindowCompat and owns system-bar, cutout and keyboard insets
+at the content container. It consumes those insets to avoid nested DrawerLayout
+and fitsSystemWindows views padding twice. The container paints the system-bar
+backdrop without deprecated status/navigation-bar colour setters.
 
 All paths below are relative to the repository root. Kotlin source lives under
 `app\src\main\java\com\sanchari\bus`.
@@ -91,6 +94,11 @@ Exact stop IDs still select the stand's events and times.
 Cards reuse the search results' bus-type icons through `BusTypePresentation`.
 The page has no schedule/live-status notice; it remains schedule-only.
 Event times are labelled Departure or Arrival without a Scheduled prefix.
+Only the Towards destination is bold green; its label is not highlighted.
+Event clock times and complete minute values (for example, 5 min) are bold black
+in light mode, white in dark mode; labels, Tomorrow and In remain normal. The stop-selection dialog has
+only OK/Cancel; load failures explain closing and reopening it. Board load
+failures retain their Retry action.
 
 The board shows Departing now (the full current minute), departures in 1..N
 minutes, and arrivals in 0..M minutes. Schedules repeat daily, including midnight
@@ -522,8 +530,16 @@ excluded; manually entered `(0, 0)` is valid. Decimal-degree inputs must be fini
 and within latitude +/-90 and longitude +/-180.
 
 `AndroidDeviceLocationSource` uses cancellable Android GPS/network listeners, not
-Google location APIs or SDKs. Fine/coarse permissions are requested together only
-on an explicit current-location action; approximate grants remain usable.
+Google location APIs or SDKs. On Android 17 (API 37) and later, the nearby-stop
+popup uses the AndroidX system-rendered LocationButton for session-scoped precise
+access; opening the popup never requests permissions or starts a lookup.
+The button's explicit grant starts the foreground lookup; rendering failures and
+denials remain visible. Older Android versions retain the explicit fine/coarse
+permission flow, and approximate grants remain usable.
+Stop Alert retains its separate explicit ongoing-location permission flow.
+Do not set `onlyForLocationButton` on the shared fine-location permission: it
+would prevent Stop Alert's ongoing access. The AndroidX locationbutton alpha is
+used because no stable release currently provides this Android 17 View API.
 Prefer satellite GPS, allowing 15 seconds before network fallback when available,
 with a 30-second total acquisition limit. Accept only fixes timestamped after the
 request started, never a silent old last-known location. Denied permissions,
@@ -887,13 +903,16 @@ Pending picker state survives recreation; active downloads/saves cancel on pause
   machine-specific `local.properties`, or incidental IDE files.
   Ignore rules cover build directories, Kotlin caches, `app\release`, Android
   packages and JVM diagnostic dumps; keep source assets and the Gradle wrapper tracked.
+- Release builds enable code minification and resource shrinking with
+  `proguard-android-optimize.txt`. AGP 9.1 automatically applies optimized resource
+  shrinking; do not disable it or R8 full mode.
 
 ## Build and validation
 
-Use the checked-in Gradle wrapper from the project root. Android SDK 36 and a
+Use the checked-in Gradle wrapper from the project root. Android SDK 37 and a
 compatible build JDK must be available; SDK location is environment-specific.
 Set `JAVA_HOME` to your full JDK 21 installation for command-line builds, not a
-JRE. Gradle 8.13 does not support running on Android Studio's bundled JDK 25.
+JRE. Use JDK 21 consistently for command-line and Android Studio Gradle builds.
 On Windows PowerShell:
 
 ```powershell

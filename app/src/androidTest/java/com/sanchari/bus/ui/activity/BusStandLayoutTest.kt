@@ -2,6 +2,10 @@ package com.sanchari.bus.ui.activity
 
 import android.content.res.Configuration
 import android.graphics.Color
+import android.graphics.Typeface
+import android.text.Spanned
+import android.text.style.ForegroundColorSpan
+import android.text.style.StyleSpan
 import android.view.ContextThemeWrapper
 import android.view.LayoutInflater
 import android.view.View
@@ -48,13 +52,23 @@ class BusStandLayoutTest {
                 adapter.submitList(listOf(BusStandAdapter.Row.Event(BusStandSchedule.Upcoming(event, 5, false))))
                 adapter.onBindViewHolder(holder, 0)
                 val binding = ItemBusStandEventBinding.bind(holder.itemView)
-                assertEquals(context.getString(R.string.bus_stand_towards, "Destination"), binding.direction.text)
+                assertEquals(context.getString(R.string.bus_stand_towards, "Destination"), binding.direction.text.toString())
+                assertEmphasis(binding.direction.text, listOf("Destination"),
+                    ContextCompat.getColor(context, R.color.action_green))
                 val rowId = if (event.kind == BusStandEventKind.ARRIVAL) event.arrivalRowId else event.departureRowId
                 val time = TimetableTimeFormatter.format(requireNotNull(route.single { it.id == rowId }.time))
                 assertEquals(context.getString(
                     if (event.kind == BusStandEventKind.ARRIVAL) R.string.bus_stand_scheduled_arrival
                     else R.string.bus_stand_scheduled_departure,
-                    time, context.getString(R.string.bus_stand_in_minutes, 5)), binding.scheduledTime.text)
+                    time, context.getString(R.string.bus_stand_in_minutes,
+                        context.getString(R.string.bus_stand_minutes, 5))), binding.scheduledTime.text.toString())
+                assertEmphasis(binding.scheduledTime.text, listOf(time, "5 min"),
+                    ContextCompat.getColor(context, R.color.bus_stand_time))
+                val nowAdapter = BusStandAdapter({}, {})
+                nowAdapter.submitList(listOf(BusStandAdapter.Row.Event(BusStandSchedule.Upcoming(event, 0, false))))
+                nowAdapter.onBindViewHolder(holder, 0)
+                assertEmphasis(binding.scheduledTime.text, listOf(time),
+                    ContextCompat.getColor(context, R.color.bus_stand_time))
             }
         }
     }
@@ -106,6 +120,13 @@ class BusStandLayoutTest {
                         View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
                     holder.itemView.layout(0, 0, width, holder.itemView.measuredHeight)
                     val row = ItemBusStandEventBinding.bind(holder.itemView)
+                    assertEmphasis(row.direction.text, listOf("A long destination stop name"),
+                        ContextCompat.getColor(context, R.color.action_green))
+                    assertEmphasis(row.scheduledTime.text, listOf("11:55 PM", "5 min"),
+                        ContextCompat.getColor(context, R.color.bus_stand_time))
+                    assertFalse("Only values, not the whole time label, are bold", row.scheduledTime.typeface.isBold)
+                    assertEquals(if (night == Configuration.UI_MODE_NIGHT_YES) Color.WHITE else Color.BLACK,
+                        ContextCompat.getColor(context, R.color.bus_stand_time))
                     assertNotNull(row.serviceIcon.drawable)
                     assertNull("Bus-type icons must retain their original colors", row.serviceIcon.imageTintList)
                     for (text in listOf(row.serviceName, row.direction, row.scheduledTime)) {
@@ -113,8 +134,25 @@ class BusStandLayoutTest {
                         assertEquals(0, text.layout.getEllipsisCount(text.layout.lineCount - 1))
                         assertTrue(text.bottom <= holder.itemView.height)
                     }
+
                 }
             }
+        }
+    }
+
+    private fun assertEmphasis(text: CharSequence, values: List<String>, color: Int) {
+        val spanned = text as Spanned
+        val styles = spanned.getSpans(0, text.length, StyleSpan::class.java)
+        val colors = spanned.getSpans(0, text.length, ForegroundColorSpan::class.java)
+        assertEquals(values.size, styles.size)
+        assertEquals(values.size, colors.size)
+        for (value in values) {
+            val start = text.toString().lastIndexOf(value)
+            assertTrue(start >= 0)
+            val style = styles.single { spanned.getSpanStart(it) == start && spanned.getSpanEnd(it) == start + value.length }
+            assertEquals(Typeface.BOLD, style.style)
+            val foreground = colors.single { spanned.getSpanStart(it) == start && spanned.getSpanEnd(it) == start + value.length }
+            assertEquals(color, foreground.foregroundColor)
         }
     }
 }

@@ -6,7 +6,6 @@ import android.content.Context
 import android.os.Build
 import android.os.Bundle
 import android.widget.Toast
-import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import com.sanchari.bus.BuildConfig
 import com.sanchari.bus.R
@@ -22,7 +21,7 @@ import java.text.DateFormat
 import java.util.Date
 
 /** Read-only diagnostics. Deliberately excludes the user UUID, contacts and payload contents. */
-class DebugActivity : AppCompatActivity() {
+class DebugActivity : SanchariActivity() {
 
     private lateinit var binding: ActivityDebugBinding
 
