@@ -14,8 +14,8 @@ android {
         applicationId = "com.sanchari.bus"
         minSdk = 24
         targetSdk = 37
-        versionCode = 16
-        versionName = "16"
+        versionCode =17
+        versionName = "17"
 
         // --- RELEASE BUILD OPTIMIZATION ---
         // Uncomment this block when generating a Release APK.

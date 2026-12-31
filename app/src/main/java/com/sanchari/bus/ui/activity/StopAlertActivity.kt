@@ -34,7 +34,7 @@ import com.sanchari.bus.data.model.StopAlertPhase
 import com.sanchari.bus.data.model.StopAlertStatus
 import com.sanchari.bus.data.model.StopLocation
 import com.sanchari.bus.databinding.ActivityStopAlertBinding
-import com.sanchari.bus.service.StopAlertAlarm
+import com.sanchari.bus.service.StopAlertArrival
 import com.sanchari.bus.service.StopAlertRuntime
 import com.sanchari.bus.service.StopAlertService
 import com.sanchari.bus.ui.helper.AppNavigation
@@ -57,7 +57,6 @@ class StopAlertActivity : SanchariActivity() {
     private var error: String? = null
     private var pickerJob: Job? = null
     private var testJob: Job? = null
-    private lateinit var testAlarm: StopAlertAlarm
 
     private val permissions = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         clearError()
@@ -68,7 +67,6 @@ class StopAlertActivity : SanchariActivity() {
         binding = ActivityStopAlertBinding.inflate(layoutInflater)
         AppNavigation.install(this, binding.root, binding.toolbar, onDataUpdated = ::loadStops)
         binding.radiusInput.setText(StopLocationManager.DEFAULT_RADIUS_KM.toString())
-        testAlarm = StopAlertAlarm(this) { showError(getString(R.string.stop_alert_audio_failed)) }
         restoredTarget = savedInstanceState?.let {
             BundleCompat.getParcelable(it, "target", StopAlertConfig::class.java)
         } ?: IntentCompat.getParcelableExtra(intent, EXTRA_TARGET, StopAlertConfig::class.java)
@@ -102,7 +100,12 @@ class StopAlertActivity : SanchariActivity() {
         binding.start.setOnClickListener { requestStart() }
         binding.enableAccess.setOnClickListener { enableAccess() }
         binding.stop.setOnClickListener {
-            val current = StopAlertRuntime.status.value ?: return@setOnClickListener
+            val current = StopAlertRuntime.status.value
+            if (!StopAlertRuntime.running || current?.phase?.active != true) {
+                StopAlertArrival.dismiss(this)
+                render()
+                return@setOnClickListener
+            }
             try {
                 startService(Intent(this, StopAlertService::class.java)
                     .setAction(StopAlertService.ACTION_STOP)
@@ -115,10 +118,14 @@ class StopAlertActivity : SanchariActivity() {
         binding.test.setOnClickListener {
             testJob?.cancel()
             clearError()
-            testAlarm.start()
+            if (!StopAlertService.notificationsAllowed(this)) {
+                showError(getString(R.string.stop_alert_allow_notifications))
+                return@setOnClickListener
+            }
+            StopAlertArrival.showTest(this)
             testJob = lifecycleScope.launch {
                 delay(3_000L)
-                testAlarm.stop()
+                StopAlertArrival.cancelTest(this@StopAlertActivity)
             }
         }
         loadStops()
@@ -153,7 +160,7 @@ class StopAlertActivity : SanchariActivity() {
 
     override fun onPause() {
         testJob?.cancel()
-        testAlarm.stop()
+        StopAlertArrival.cancelTest(this)
         binding.stopInput.dismissDropDown()
         super.onPause()
     }
@@ -287,7 +294,7 @@ class StopAlertActivity : SanchariActivity() {
             return
         }
         testJob?.cancel()
-        testAlarm.stop()
+        StopAlertArrival.cancelTest(this)
         arming = true
         render()
         try {
@@ -306,14 +313,15 @@ class StopAlertActivity : SanchariActivity() {
     private fun render() {
         val current = StopAlertRuntime.status.value ?: lastSession
         val active = StopAlertRuntime.running && current?.phase?.active == true
+        val arrivalShowing = !active && StopAlertArrival.isShowing(this)
         val blocker = if (!active) StopAlertService.startBlocker(this) else null
         binding.start.isVisible = !active
         binding.start.isEnabled = !arming && blocker == null
         binding.enableAccess.isVisible = !active && blocker != null
         binding.accessStatus.isVisible = !active && blocker != null
         binding.accessStatus.text = blocker?.let(::getString).orEmpty()
-        binding.stop.isVisible = active
-        binding.stop.setText(if (current?.phase == StopAlertPhase.RINGING) R.string.stop_alert_dismiss else R.string.stop_alert_stop)
+        binding.stop.isVisible = active || arrivalShowing
+        binding.stop.setText(if (active) R.string.stop_alert_stop else R.string.stop_alert_dismiss)
         listOf(binding.stopMode, binding.coordinateMode, binding.stopInput, binding.coordinateInput,
             binding.radiusInput, binding.test).forEach { it.isEnabled = !active && !arming }
         listOf(binding.stopLayout, binding.coordinateLayout, binding.radiusLayout)
@@ -328,7 +336,7 @@ class StopAlertActivity : SanchariActivity() {
             else getString(R.string.stop_alert_fix_summary, decimal(current.distanceMeters / 1000),
                 decimal(current.accuracyMeters), age / 1000)
         } else ""
-        binding.checkPeriod.isVisible = active && current?.phase != StopAlertPhase.RINGING
+        binding.checkPeriod.isVisible = active
         current?.let {
             binding.checkPeriod.text = if (it.locationIntervalMillis >= 60_000) {
                 getString(R.string.stop_alert_checks_minutes, it.locationIntervalMillis / 60_000)

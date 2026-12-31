@@ -19,7 +19,6 @@ import android.os.Build
 import android.os.Bundle
 import android.os.IBinder
 import android.os.Looper
-import android.os.PowerManager
 import android.os.SystemClock
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
@@ -54,8 +53,6 @@ class StopAlertService : Service() {
     private sealed interface Command {
         data object Start : Command
         data object Tick : Command
-        data object Timeout : Command
-        data object AudioError : Command
         data class Fix(val location: Location) : Command
         data class Stop(val sessionId: String) : Command
         data object ProviderChanged : Command
@@ -66,13 +63,10 @@ class StopAlertService : Service() {
     private var status: StopAlertStatus? = null
     private var evaluator: StopAlertEvaluator? = null
     private var ticker: Job? = null
-    private var timeout: Job? = null
-    private var wakeLock: PowerManager.WakeLock? = null
     private var lastQualifiedMillis = 0L
     private var lastNotificationMillis = 0L
     private var listening = false
     private lateinit var locations: LocationManager
-    private lateinit var alarm: StopAlertAlarm
     private lateinit var store: StopAlertSessionStore
     private val listener = object : LocationListener {
         override fun onLocationChanged(location: Location) {
@@ -88,7 +82,6 @@ class StopAlertService : Service() {
         super.onCreate()
         locations = getSystemService(LocationManager::class.java)
         store = StopAlertSessionStore(this)
-        alarm = StopAlertAlarm(this) { commands.trySend(Command.AudioError) }
         scope.launch {
             for (command in commands) {
                 try {
@@ -96,14 +89,9 @@ class StopAlertService : Service() {
                         Command.Start -> startMonitoring()
                         Command.Tick -> tick()
                         Command.ProviderChanged -> providerChanged()
-                        Command.Timeout -> finish(StopAlertPhase.TRIGGERED, keepNotification = true)
-                        Command.AudioError -> if (status?.phase == StopAlertPhase.RINGING) {
-                            publish(status!!.copy(error = getString(R.string.stop_alert_audio_failed)), true)
-                        }
                         is Command.Fix -> acceptFix(command.location)
                         is Command.Stop -> if (status?.config?.sessionId == command.sessionId) {
-                            finish(if (status?.phase == StopAlertPhase.RINGING) StopAlertPhase.TRIGGERED
-                                else StopAlertPhase.CANCELLED)
+                            finish(StopAlertPhase.CANCELLED)
                         }
                     }
                 } catch (e: IOException) {
@@ -219,7 +207,7 @@ class StopAlertService : Service() {
     }
 
     private fun providerChanged() {
-        if (status?.phase?.active != true || status?.phase == StopAlertPhase.RINGING) return
+        if (status?.phase?.active != true) return
         registerLocations()
         if (listening) {
             publish(status!!.copy(phase = StopAlertPhase.WAITING, distanceMeters = null,
@@ -229,7 +217,7 @@ class StopAlertService : Service() {
 
     private suspend fun acceptFix(location: Location) {
         val current = status ?: return
-        if (!current.phase.active || current.phase == StopAlertPhase.RINGING) return
+        if (!current.phase.active) return
         val point = GeoPoint.fromValues(location.latitude, location.longitude) ?: return
         val distance = FloatArray(1)
         Location.distanceBetween(point.latitude, point.longitude,
@@ -246,7 +234,7 @@ class StopAlertService : Service() {
                     locationIntervalMillis = StopAlertSampling.intervalMillis(
                         distance[0].toDouble(), current.config.radiusMeters))
                 if (distance[0] <= current.config.radiusMeters) {
-                    ring(updated)
+                    arrive(updated)
                 } else {
                     publish(updated)
                     if (updated.locationIntervalMillis != current.locationIntervalMillis) registerLocations()
@@ -256,35 +244,22 @@ class StopAlertService : Service() {
         }
     }
 
-    private suspend fun ring(current: StopAlertStatus) {
-        // Persist the trigger before output so repeated callbacks cannot replay it.
-        val ringing = current.copy(phase = StopAlertPhase.RINGING)
-        withContext(Dispatchers.IO) { store.write(ringing) }
+    private suspend fun arrive(current: StopAlertStatus) {
+        // Monitoring ends here; the alarm is an ordinary notification, not a foreground service.
         locations.removeUpdates(listener)
         listening = false
-        ServiceCompat.startForeground(this, NOTIFICATION_ID, notification(ringing),
-            if (Build.VERSION.SDK_INT >= 29) ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK else 0)
-        publish(ringing, true)
-        wakeLock = getSystemService(PowerManager::class.java)
-            .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "Sanchari:StopAlert").apply {
-                acquire(ALARM_TIMEOUT_MILLIS + 5_000L)
-            }
-        timeout = scope.launch {
-            delay(ALARM_TIMEOUT_MILLIS)
-            commands.send(Command.Timeout)
-        }
-        alarm.start()
+        status = current
+        StopAlertArrival.show(this, current.config.destinationName, current.config.sessionId)
+        finish(StopAlertPhase.TRIGGERED)
     }
 
     private suspend fun tick() {
         val current = status ?: return
         if (!current.phase.active) return
-        if (!notificationsAllowed(this) ||
-            (current.phase != StopAlertPhase.RINGING && !locationGranted(this))) {
+        if (!notificationsAllowed(this) || !locationGranted(this)) {
             finish(StopAlertPhase.INTERRUPTED, getString(R.string.stop_alert_access_lost), true)
             return
         }
-        if (current.phase == StopAlertPhase.RINGING) return
         if (!LocationManagerCompat.isLocationEnabled(locations)) {
             publish(current.copy(phase = StopAlertPhase.DEGRADED,
                 distanceMeters = null, error = getString(R.string.stop_alert_location_failed)))
@@ -317,13 +292,9 @@ class StopAlertService : Service() {
     ) {
         val current = status ?: return
         if (!current.phase.active) return
-        alarm.stop()
         locations.removeUpdates(listener)
         listening = false
         ticker?.cancel()
-        timeout?.cancel()
-        wakeLock?.let { if (it.isHeld) it.release() }
-        wakeLock = null
         var finished = current.copy(phase = phase, error = error)
         try {
             withContext(Dispatchers.IO) { store.write(finished) }
@@ -346,30 +317,29 @@ class StopAlertService : Service() {
 
     private fun notification(current: StopAlertStatus): Notification {
         ensureChannels(this)
-        val ringing = current.phase == StopAlertPhase.RINGING
         val intent = Intent(this, StopAlertActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
         val content = PendingIntent.getActivity(this, 0, intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val public = NotificationCompat.Builder(this, MONITORING_CHANNEL)
             .setSmallIcon(R.drawable.ic_stop_alert).setContentTitle(getString(R.string.stop_alert_title)).build()
-        val builder = NotificationCompat.Builder(this, if (ringing) ALARM_CHANNEL else MONITORING_CHANNEL)
+        val builder = NotificationCompat.Builder(this, MONITORING_CHANNEL)
             .setSmallIcon(R.drawable.ic_stop_alert)
-            .setContentTitle(if (ringing) getString(R.string.stop_alert_prepare) else current.config.destinationName)
+            .setContentTitle(current.config.destinationName)
             .setContentText(current.error ?: getString(phaseString(current.phase)))
             .setContentIntent(content).setOnlyAlertOnce(true)
             .setOngoing(current.phase.active).setAutoCancel(!current.phase.active)
-            .setCategory(if (ringing) NotificationCompat.CATEGORY_ALARM else NotificationCompat.CATEGORY_SERVICE)
-            .setPriority(if (ringing) NotificationCompat.PRIORITY_HIGH else NotificationCompat.PRIORITY_LOW)
+            .setCategory(NotificationCompat.CATEGORY_SERVICE)
+            .setPriority(NotificationCompat.PRIORITY_LOW)
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE).setPublicVersion(public)
-            .setSilent(!ringing)
+            .setSilent(true)
         if (current.phase.active) {
             val stop = Intent(this, StopAlertActionReceiver::class.java)
                 .setAction(ACTION_STOP).setData(android.net.Uri.parse("sanchari:stop-alert/${current.config.sessionId}"))
                 .putExtra(EXTRA_SESSION, current.config.sessionId)
             val action = PendingIntent.getBroadcast(this, 0, stop,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-            builder.addAction(0, getString(if (ringing) R.string.stop_alert_dismiss else R.string.stop_alert_stop), action)
+            builder.addAction(0, getString(R.string.stop_alert_stop), action)
         }
         return builder.build()
     }
@@ -377,11 +347,8 @@ class StopAlertService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onDestroy() {
-        alarm.stop()
         locations.removeUpdates(listener)
         ticker?.cancel()
-        timeout?.cancel()
-        wakeLock?.let { if (it.isHeld) it.release() }
         status?.takeIf { it.phase.active }?.let {
             StopAlertRuntime.mutableStatus.value = it.copy(phase = StopAlertPhase.INTERRUPTED,
                 error = getString(R.string.stop_alert_interrupted))
@@ -397,10 +364,8 @@ class StopAlertService : Service() {
         const val ACTION_STOP = "com.sanchari.bus.STOP_ALERT_STOP"
         const val EXTRA_CONFIG = "stop_alert_config"
         const val EXTRA_SESSION = "stop_alert_session"
-        const val ALARM_TIMEOUT_MILLIS = 5 * 60_000L
         private const val NOTIFICATION_ID = 7001
         private const val MONITORING_CHANNEL = "stop_alert_monitoring"
-        private const val ALARM_CHANNEL = "stop_alert_alarm"
 
         fun startBlocker(context: Context): Int? = when {
             !LocationManagerCompat.isLocationEnabled(context.getSystemService(LocationManager::class.java)) ->
@@ -420,24 +385,20 @@ class StopAlertService : Service() {
             return (Build.VERSION.SDK_INT < 33 || ContextCompat.checkSelfPermission(context,
                 Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) &&
                 NotificationManagerCompat.from(context).areNotificationsEnabled() &&
-                (Build.VERSION.SDK_INT < 26 || listOf(MONITORING_CHANNEL, ALARM_CHANNEL).all {
-                    context.getSystemService(NotificationManager::class.java).getNotificationChannel(it)
-                        ?.importance != NotificationManager.IMPORTANCE_NONE
-                })
+                StopAlertArrival.channelEnabled(context) &&
+                (Build.VERSION.SDK_INT < 26 || context.getSystemService(NotificationManager::class.java)
+                    .getNotificationChannel(MONITORING_CHANNEL)?.importance != NotificationManager.IMPORTANCE_NONE)
         }
 
         private fun ensureChannels(context: Context) {
             if (Build.VERSION.SDK_INT >= 26) {
-                context.getSystemService(NotificationManager::class.java).createNotificationChannels(listOf(
+                context.getSystemService(NotificationManager::class.java).createNotificationChannel(
                     NotificationChannel(MONITORING_CHANNEL, context.getString(R.string.stop_alert_channel_monitoring),
-                        NotificationManager.IMPORTANCE_LOW),
-                    NotificationChannel(ALARM_CHANNEL, context.getString(R.string.stop_alert_channel_alarm),
-                        NotificationManager.IMPORTANCE_HIGH)
-                ).onEach {
-                    it.setSound(null, null)
-                    it.enableVibration(false)
-                    it.lockscreenVisibility = Notification.VISIBILITY_PRIVATE
-                })
+                        NotificationManager.IMPORTANCE_LOW).apply {
+                        setSound(null, null)
+                        enableVibration(false)
+                        lockscreenVisibility = Notification.VISIBILITY_PRIVATE
+                    })
             }
         }
 
@@ -456,6 +417,10 @@ class StopAlertService : Service() {
 
 class StopAlertActionReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action == StopAlertArrival.ACTION_DISMISS) {
+            StopAlertArrival.dismiss(context)
+            return
+        }
         val session = intent.getStringExtra(StopAlertService.EXTRA_SESSION) ?: return
         val current = StopAlertRuntime.status.value
         if (intent.action != StopAlertService.ACTION_STOP || !StopAlertRuntime.running ||

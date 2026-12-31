@@ -23,7 +23,7 @@ import com.sanchari.bus.data.model.StopAlertConfig
 import com.sanchari.bus.data.model.StopAlertPhase
 import com.sanchari.bus.data.model.StopAlertStatus
 import com.sanchari.bus.service.StopAlertActionReceiver
-import com.sanchari.bus.service.StopAlertAlarm
+import com.sanchari.bus.service.StopAlertArrival
 import com.sanchari.bus.service.StopAlertRuntime
 import com.sanchari.bus.service.StopAlertService
 import java.io.File
@@ -60,6 +60,8 @@ class StopAlertActivityTest {
         context.stopService(Intent(context, StopAlertService::class.java))
         instrumentation.waitForIdleSync()
         context.getSystemService(NotificationManager::class.java).cancel(7001)
+        StopAlertArrival.dismiss(context)
+        StopAlertArrival.cancelTest(context)
         StopAlertRuntime.mutableStatus.value = null
         if (providerInstalled) {
             locations.removeTestProvider(LocationManager.GPS_PROVIDER)
@@ -190,7 +192,7 @@ class StopAlertActivityTest {
     }
 
     @Test
-    fun accurateLocationTriggersWhilePageIsBackgroundedAndDismissStopsService() {
+    fun accurateLocationTriggersWhilePageIsBackgroundedAndEndsMonitoringService() {
         installProvider()
         ActivityScenario.launch(StopAlertActivity::class.java).use { scenario ->
             scenario.onActivity { start(it, config()) }
@@ -203,37 +205,49 @@ class StopAlertActivityTest {
             shell("input keyevent KEYCODE_SLEEP")
             try {
                 assertFalse(context.getSystemService(android.os.PowerManager::class.java).isInteractive)
-                waitForFix(10.0, 76.0, StopAlertPhase.RINGING)
+                waitForFix(10.0, 76.0, StopAlertPhase.TRIGGERED)
             } finally {
                 shell("input keyevent KEYCODE_WAKEUP")
             }
-            val notification = context.getSystemService(NotificationManager::class.java).activeNotifications
-                .single { it.id == 7001 }.notification
-            assertEquals(android.app.Notification.VISIBILITY_PRIVATE, notification.visibility)
-            notification.actions.single().actionIntent.send()
             waitUntil { !StopAlertRuntime.running }
-            assertEquals(StopAlertPhase.TRIGGERED, StopAlertRuntime.status.value?.phase)
             assertEquals(StopAlertPhase.TRIGGERED, StopAlertSessionStore(context).read()?.phase)
+            val active = context.getSystemService(NotificationManager::class.java).activeNotifications
+            assertTrue("Monitoring notification must end with the service", active.none { it.id == 7001 })
+            val notification = active.single { it.id == StopAlertArrival.NOTIFICATION_ID }.notification
+            assertEquals(android.app.Notification.VISIBILITY_PRIVATE, notification.visibility)
+            assertEquals(0, notification.flags and android.app.Notification.FLAG_FOREGROUND_SERVICE)
+            if (Build.VERSION.SDK_INT >= 26) {
+                assertTrue(notification.flags and android.app.Notification.FLAG_INSISTENT != 0)
+                assertEquals(StopAlertArrival.TIMEOUT_MILLIS, notification.timeoutAfter)
+            }
+            notification.actions.single().actionIntent.send()
+            waitUntil { !StopAlertArrival.isShowing(context) }
         }
     }
 
     @Test
-    fun defaultAlarmSoundStartsAndStopsWithoutLeavingPlayback() {
+    fun arrivalChannelUsesAlarmSoundAndVibration() {
+        if (Build.VERSION.SDK_INT < 26) return
+        StopAlertArrival.ensureChannel(context)
+        val channel = context.getSystemService(NotificationManager::class.java)
+            .getNotificationChannel(StopAlertArrival.CHANNEL)
+        assertEquals(NotificationManager.IMPORTANCE_HIGH, channel.importance)
+        assertNotNull(channel.sound)
+        assertEquals(android.media.AudioAttributes.USAGE_ALARM, channel.audioAttributes.usage)
+        assertTrue(channel.shouldVibrate())
+        assertNull(context.getSystemService(NotificationManager::class.java).getNotificationChannel("stop_alert_alarm"))
+    }
+
+    @Test
+    fun testAlarmPostsShortNonInsistentNotificationAndCancelsOnLeavingPage() {
         ActivityScenario.launch(StopAlertActivity::class.java).use { scenario ->
-            lateinit var alarm: StopAlertAlarm
-            val error = java.util.concurrent.atomic.AtomicBoolean(false)
-            scenario.onActivity {
-                alarm = StopAlertAlarm(it) { error.set(true) }
-                alarm.start()
-            }
-            try {
-                waitUntil { alarm.soundPlaying || error.get() }
-                assertFalse("Default alarm sound must be playable on the test device", error.get())
-                assertTrue(alarm.soundPlaying)
-            } finally {
-                scenario.onActivity { alarm.stop() }
-            }
-            assertFalse(alarm.soundPlaying)
+            scenario.onActivity { it.findViewById<android.view.View>(R.id.test).performClick() }
+            val manager = context.getSystemService(NotificationManager::class.java)
+            waitUntil { manager.activeNotifications.any { it.id == StopAlertArrival.TEST_NOTIFICATION_ID } }
+            val test = manager.activeNotifications.single { it.id == StopAlertArrival.TEST_NOTIFICATION_ID }
+            assertEquals(0, test.notification.flags and android.app.Notification.FLAG_INSISTENT)
+            scenario.moveToState(Lifecycle.State.CREATED)
+            waitUntil { manager.activeNotifications.none { it.id == StopAlertArrival.TEST_NOTIFICATION_ID } }
         }
     }
 
@@ -253,27 +267,6 @@ class StopAlertActivityTest {
     }
 
     @Test
-    fun fiveMinuteTimeoutStopsForegroundOutputAndRetainsTriggeredNotification() {
-        installProvider()
-        ActivityScenario.launch(StopAlertActivity::class.java).use { scenario ->
-            scenario.onActivity { start(it, config()) }
-            waitUntil { StopAlertRuntime.status.value?.phase == StopAlertPhase.WAITING }
-            waitForFix(10.0, 76.0, StopAlertPhase.RINGING)
-            val began = SystemClock.elapsedRealtime()
-            waitUntil(StopAlertService.ALARM_TIMEOUT_MILLIS + 15_000) {
-                StopAlertRuntime.status.value?.phase == StopAlertPhase.TRIGGERED && !StopAlertRuntime.running
-            }
-            // waitForFix polls once a second after sending, so it can observe ringing slightly late.
-            assertTrue(SystemClock.elapsedRealtime() - began >= StopAlertService.ALARM_TIMEOUT_MILLIS - 2_000)
-            assertEquals(StopAlertPhase.TRIGGERED, StopAlertSessionStore(context).read()?.phase)
-            val notification = context.getSystemService(NotificationManager::class.java).activeNotifications
-                .single { it.id == 7001 }.notification
-            assertEquals(0, notification.flags and android.app.Notification.FLAG_ONGOING_EVENT)
-            assertNull(notification.actions)
-        }
-    }
-
-    @Test
     fun manualStartActionArmsAndFirstInsideFixTriggersOnlyOnce() {
         installProvider()
         ActivityScenario.launch(StopAlertActivity::class.java).use { scenario ->
@@ -285,16 +278,32 @@ class StopAlertActivityTest {
             waitUntil { StopAlertRuntime.status.value?.phase == StopAlertPhase.WAITING }
             val session = StopAlertRuntime.status.value!!.config.sessionId
             assertEquals(5_000.0, StopAlertRuntime.status.value!!.config.radiusMeters, 0.0)
-            assertEquals(300_000L, StopAlertService.ALARM_TIMEOUT_MILLIS)
-            waitForFix(10.0, 76.0, StopAlertPhase.RINGING)
+            waitForFix(10.0, 76.0, StopAlertPhase.TRIGGERED)
+            waitUntil { !StopAlertRuntime.running && StopAlertArrival.isShowing(context) }
+            StopAlertArrival.dismiss(context)
             fix(10.0, 76.0)
-            scenario.onActivity {
-                assertEquals(session, StopAlertRuntime.status.value?.config?.sessionId)
-                assertFalse(it.findViewById<TextInputEditText>(R.id.coordinateInput).isEnabled)
-                it.findViewById<android.view.View>(R.id.stop).performClick()
-            }
-            waitUntil { !StopAlertRuntime.running }
+            SystemClock.sleep(2_000)
+            assertFalse("A later fix must not trigger again", StopAlertArrival.isShowing(context))
+            assertEquals(session, StopAlertRuntime.status.value?.config?.sessionId)
             assertEquals(StopAlertPhase.TRIGGERED, StopAlertRuntime.status.value?.phase)
+        }
+    }
+
+    @Test
+    fun pageDismissButtonCancelsRingingArrivalNotification() {
+        ActivityScenario.launch(StopAlertActivity::class.java).use { scenario ->
+            StopAlertArrival.show(context, "Test destination", UUID.randomUUID().toString())
+            waitUntil { StopAlertArrival.isShowing(context) }
+            waitUntil {
+                var visible = false
+                scenario.onActivity {
+                    val stop = it.findViewById<com.google.android.material.button.MaterialButton>(R.id.stop)
+                    visible = stop.isShown && stop.text.toString() == it.getString(R.string.stop_alert_dismiss)
+                }
+                visible
+            }
+            scenario.onActivity { it.findViewById<android.view.View>(R.id.stop).performClick() }
+            waitUntil { !StopAlertArrival.isShowing(context) }
         }
     }
 
@@ -309,7 +318,7 @@ class StopAlertActivityTest {
                 SystemClock.sleep(1_000)
             }
             assertEquals(StopAlertPhase.WAITING, StopAlertRuntime.status.value?.phase)
-            waitForFix(10.0, 76.0, StopAlertPhase.RINGING)
+            waitForFix(10.0, 76.0, StopAlertPhase.TRIGGERED)
         }
     }
 

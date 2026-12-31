@@ -22,6 +22,7 @@ data class StopAlertConfig(
 }
 
 enum class StopAlertPhase {
+    // RINGING is retained only so sessions saved by older versions still parse (as interrupted).
     STARTING, WAITING, MONITORING, DEGRADED, RINGING, TRIGGERED, CANCELLED, INTERRUPTED;
 
     val active: Boolean get() = this in setOf(STARTING, WAITING, MONITORING, DEGRADED, RINGING)

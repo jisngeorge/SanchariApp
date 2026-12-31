@@ -135,12 +135,17 @@ watchdog checks access/status, not a new location. Stale/degraded status waits f
 max(60 sec, requested interval + 30 sec), avoiding warnings between normal requests.
 Newly delivered fixes still require age <= 30 sec. Distance is straight-line and
 never proof of arrival.
-On trigger, location listeners stop and the service transitions to media playback:
-default alarm sound and vibration repeat until Dismiss or a five-minute timeout.
-Audio failure is visible; volume, DND and output routing remain user-controlled.
-The optional three-second test stops on leaving the page; only the service owns
-armed output. The ringing wake lock is bounded; no activity keeps the screen on.
-Stop/Dismiss, timeout and teardown clean up resources. Notification actions carry
+On trigger, location listeners stop, the session is persisted as Triggered and the
+location foreground service ends. `StopAlertArrival` then posts an ordinary
+high-importance alarm notification (no foreground service, media-playback type or
+wake lock; Play rejected a `mediaPlayback` FGS for this). Its channel uses the
+default alarm tone with `USAGE_ALARM` and vibration; on Android 8+ `FLAG_INSISTENT`
+repeats it until Dismiss, tapping, opening the notification shade, or the
+five-minute `setTimeoutAfter`. Android 7 plays it once. Channel settings, volume,
+DND and output routing remain user-controlled. The page's Dismiss button cancels
+a showing arrival notification. The optional three-second test posts a
+non-insistent notification on the same channel and is cancelled on leaving the
+page. No activity keeps the screen on. Notification actions carry
 session IDs and private lock-screen content hides the destination. Only the last
 destination/radius/outcome is stored atomically in `noBackupFilesDir`; device fixes,
 travel history and contacts are never saved, logged or uploaded. A persisted active
